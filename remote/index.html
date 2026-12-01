@@ -38,8 +38,20 @@ const diag = { relay: "en attente", link: "—", cand: {} };
 const candFamily = c => { const a = c.address || String(c.candidate || "").split(" ")[4] || ""; return a.includes(":") ? "v6" : /\.local$/.test(a) ? "mdns" : "v4"; };
 const candCount = (cand, c) => { const t = c.type, f = candFamily(c); (cand[t] = cand[t] || {})[f] = ((cand[t] || {})[f] || 0) + 1; };
 const candLine = cand => ["host", "srflx", "relay"].map(t => { const o = cand[t] || {}, k = ["v4", "v6", "mdns"].filter(f => o[f]); return t + " " + (k.length ? k.map(f => f + ":" + o[f]).join(" ") : "0"); }).join(" · ");
+// etat de la negociation ICE : collecte, candidats recus de l'autre cote, paires testees (waiting / in-progress / succeeded / failed)
+async function iceStats(pc) {
+  try {
+    const st = await pc.getStats(), pairs = {}; let remote = 0, sent = 0, recv = 0;
+    st.forEach(r => {
+      if (r.type === "remote-candidate") remote++;
+      if (r.type === "candidate-pair") { pairs[r.state] = (pairs[r.state] || 0) + 1; sent += r.requestsSent || 0; recv += r.responsesReceived || 0; }
+    });
+    const ps = Object.keys(pairs).map(k => k + " " + pairs[k]).join(" ") || "aucune";
+    return `collecte ${pc.iceGatheringState} · reçus de l'autre côté ${remote} · paires ${ps} · tests envoyés ${sent} / réponses ${recv}`;
+  } catch (e) { return ""; }
+}
 const candText = () => Object.keys(diag.cand).length ? " · candidats : " + candLine(diag.cand) : "";
-const diagText = () => (target ? `Salle ${target.p} · relais : ${diag.relay} · liaison : ${diag.link}${candText()}` : "");
+const diagText = () => (target ? `Salle ${target.p} · relais : ${diag.relay} · liaison : ${diag.link}${candText()}${diag.ice ? " · " + diag.ice : ""}` : "");
 const setDiag = (k, v) => { diag[k] = v; $("msgInfo").textContent = diagText(); if (!$("bar").hidden && $("bar").dataset.lost) $("bar").textContent = $("bar").dataset.lost + " " + diagText(); };
 const show = (text, sub = "", err = false) => { $("msgInfo").textContent = diagText(); $("msg").hidden = false; $("msg").classList.toggle("err", err); $("msgText").textContent = text; $("msgSub").textContent = sub; };
 
@@ -96,7 +108,7 @@ function connect() {
   if (!peer.open) return;
   const c = conn = peer.connect(target.p, { reliable: true });
   setDiag("link", "appel du PC…");
-  const watchIce = () => { const pc = c.peerConnection; if (!pc) return setTimeout(watchIce, 200); diag.cand = {}; pc.addEventListener("icecandidate", e => { if (e.candidate && e.candidate.type) { candCount(diag.cand, e.candidate); setDiag("link", diag.link); } }); pc.addEventListener("iceconnectionstatechange", () => setDiag("link", "réseau " + pc.iceConnectionState)); setDiag("link", "réseau " + pc.iceConnectionState); };
+  const watchIce = () => { const pc = c.peerConnection; if (!pc) return setTimeout(watchIce, 200); diag.cand = {}; const poll = setInterval(async () => { if (conn !== c || pc.connectionState === "closed") return clearInterval(poll); diag.ice = await iceStats(pc); setDiag("link", diag.link); }, 1000); pc.addEventListener("icecandidate", e => { if (e.candidate && e.candidate.type) { candCount(diag.cand, e.candidate); setDiag("link", diag.link); } }); pc.addEventListener("iceconnectionstatechange", () => setDiag("link", "réseau " + pc.iceConnectionState)); setDiag("link", "réseau " + pc.iceConnectionState); };
   watchIce();
   let done = false;
   const fail = why => { if (done || conn !== c) return; done = true; try { c.close(); } catch (e) { } lost(why); };

@@ -39,7 +39,7 @@ function rcStop() {
   for (const c of rc.conns) try { c.close(); } catch (e) { }
   rc.conns.clear();
   if (rc.peer) try { rc.peer.destroy(); } catch (e) { }
-  rc.peer = null; rc.id = ""; rc.status = ""; rc.err = false; rc.cand = null;
+  rc.peer = null; rc.id = ""; rc.status = ""; rc.err = false; rc.cand = null; rc.ice = "";
 }
 function rcRetry() {
   const id = rc.id; clearTimeout(rc.retry);
@@ -67,9 +67,20 @@ async function rcStart(id) {
 // candidats ICE gardes cote PC (type + famille d'adresse) : montre si le PC a une IPv6 publique
 const candFamily = c => { const a = c.address || String(c.candidate || "").split(" ")[4] || ""; return a.includes(":") ? "v6" : /\.local$/.test(a) ? "mdns" : "v4"; };
 const candLine = cand => ["host", "srflx", "relay"].map(t => { const o = cand[t] || {}, k = ["v4", "v6", "mdns"].filter(f => o[f]); return t + " " + (k.length ? k.map(f => f + ":" + o[f]).join(" ") : "0"); }).join(" · ");
+async function iceStats(pc) {
+  try {
+    const st = await pc.getStats(), pairs = {}; let remote = 0, sent = 0, recv = 0;
+    st.forEach(r => {
+      if (r.type === "remote-candidate") remote++;
+      if (r.type === "candidate-pair") { pairs[r.state] = (pairs[r.state] || 0) + 1; sent += r.requestsSent || 0; recv += r.responsesReceived || 0; }
+    });
+    return `collecte ${pc.iceGatheringState} · reçus de l'autre côté ${remote} · paires ${Object.keys(pairs).map(k => k + " " + pairs[k]).join(" ") || "aucune"} · tests envoyés ${sent} / réponses ${recv}`;
+  } catch (e) { return ""; }
+}
 function rcWatchIce(c) {
   const pc = c.peerConnection; if (!pc) return setTimeout(() => rcWatchIce(c), 200);
   rc.cand = {};
+  const poll = setInterval(async () => { if (!rc.conns.has(c) && c.peerConnection !== pc || pc.connectionState === "closed") return clearInterval(poll); rc.ice = await iceStats(pc); renderPhone(); }, 1000);
   pc.addEventListener("icecandidate", e => { if (!e.candidate || !e.candidate.type) return; const t = e.candidate.type, f = candFamily(e.candidate); (rc.cand[t] = rc.cand[t] || {})[f] = (rc.cand[t][f] || 0) + 1; renderPhone(); });
 }
 function rcAccept(c) {
@@ -143,7 +154,7 @@ function renderPhone() {
   for (const bt of $("rcMode").querySelectorAll("button")) bt.setAttribute("aria-pressed", String((bt.dataset.mode === "data") === data));
   $("rcPageRow").hidden = data;
   $("rcStatus").textContent = !r.on ? (rc.err ? rc.status : "Désactivée.") : rc.status + (n ? ` · ${n} téléphone${n > 1 ? "s" : ""} connecté${n > 1 ? "s" : ""}` : "");
-  $("rcCand").textContent = rc.cand ? "Candidats de ce PC : " + candLine(rc.cand) : "";
+  $("rcCand").textContent = rc.cand ? "Candidats de ce PC : " + candLine(rc.cand) + (rc.ice ? " · " + rc.ice : "") : "";
   $("rcStatus").style.color = rc.err ? "var(--red)" : "var(--ink)";
   // Un lien data: ne s'ouvre pas depuis un QR code (l'appareil photo de l'iPhone repond « aucune donnee utilisable ») :
   // le QR code n'existe qu'avec une page hebergee. En mode autonome : copier le lien.
