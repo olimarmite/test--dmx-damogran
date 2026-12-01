@@ -64,6 +64,12 @@ class Remote(unittest.TestCase):
         self.assertEqual((r["id"], r["key"], r["page"], r["mode"]), ("abcdef", "k", "", "data"))
         self.assertEqual(clean_remote({"mode": "autre"})["mode"], "hosted")
 
+    def test_turn(self):
+        t = clean_remote({"turn": {"urls": "turn:a.example.com:3478 turns:a.example.com:443?transport=tcp http://x javascript:1", "user": "u", "pass": "p\n"}})["turn"]
+        self.assertEqual(t, {"urls": ["turn:a.example.com:3478", "turns:a.example.com:443?transport=tcp"], "user": "u", "pass": "p"})
+        self.assertEqual(clean_remote({"turn": {"urls": "turn:a:1", "user": "u"}})["turn"], {})   # mot de passe manquant
+        self.assertEqual(clean_remote({})["turn"], {})
+
 
 if __name__ == "__main__":
     unittest.main()

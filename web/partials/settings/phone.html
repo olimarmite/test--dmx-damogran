@@ -8,6 +8,15 @@
             <button type="button" data-mode="data" aria-pressed="false">Lien autonome</button>
           </div>
           <div class="form" id="rcPageRow"><label>Adresse de la page télécommande <input type="url" id="rcPage" placeholder="https://olimarmite.github.io/test--dmx-damogran/" spellcheck="false"></label></div>
+          <details id="rcTurnBox"><summary>Avancé : serveur TURN (si la 5G ne se connecte pas)</summary>
+            <div class="form" style="margin-top:var(--s-3)">
+              <p class="help" style="margin:0">Sur un réseau mobile, la liaison directe est souvent impossible : un serveur TURN relaie alors les échanges. Adresses (une par ligne ou séparées par un espace), de préférence <code>turns:…:443</code> ou <code>turn:…:443?transport=tcp</code>. Il faut des identifiants <strong>fixes</strong> (pas de jetons à durée limitée) : par exemple un compte gratuit Metered « Open Relay », avec un identifiant créé dans son tableau de bord.</p>
+              <label>Adresses <textarea id="rcTurnUrls" rows="3" spellcheck="false" placeholder="turn:global.relay.metered.ca:443?transport=tcp"></textarea></label>
+              <label>Utilisateur <input type="text" id="rcTurnUser" spellcheck="false" autocomplete="off"></label>
+              <label>Mot de passe <input type="text" id="rcTurnPass" spellcheck="false" autocomplete="off"></label>
+              <p class="help" style="margin:0">Ces identifiants sont ajoutés au lien et au QR code : qui voit le QR code a aussi l'accès au serveur TURN. Ils sont enregistrés dans <code>config.json</code> (jamais dans le dépôt). Après un changement, régénère le QR code et rescanne-le.</p>
+            </div>
+          </details>
           <div class="row"><button class="btn primary" id="rcToggle" type="button">Activer</button><button class="btn" id="rcNew" type="button" hidden>Nouveau code</button></div>
           <p class="help" role="status" id="rcStatus" style="margin:0;color:var(--ink)"></p>
           <div class="qr" id="rcQr" hidden></div>

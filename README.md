@@ -107,6 +107,13 @@ l'appareil photo d'un téléphone (iPhone : « aucune donnée utilisable ») n'o
 l'envoyer au téléphone (message, AirDrop…) et le coller dans la barre d'adresse du navigateur. Pour scanner un QR code,
 utiliser la page hébergée.
 
+**Si le téléphone ne se connecte pas en 5G.** La page du téléphone affiche *Salle … · relais : … · liaison : … · candidats : host N · srflx N · relay N*.
+*Relais connecté* et *liaison : checking* qui ne passe pas : la liaison directe est bloquée par le réseau mobile. *relay 0* confirme qu'aucun
+serveur TURN n'est joignable. Il faut alors un serveur TURN à identifiants fixes (par ex. un compte gratuit Metered « Open Relay », adresse
+`turn:…:443?transport=tcp` ou `turns:…:443`), à saisir dans *Réglages > Téléphone > Avancé*. Les identifiants entrent dans le lien et le QR code
+(qui voit le QR code a le login TURN) : régénérer et rescanner le QR code après le changement. Le « Lien autonome » ne transporte pas de TURN.
+Cloudflare Realtime TURN ne convient pas tel quel : ses identifiants sont à durée limitée, générés par un serveur.
+
 **Au spectacle :** dans Damogran sur le PC, *Réglages > Téléphone* : coller l'adresse de la page (mode hébergé), *Activer*,
 scanner le QR code. Le téléphone ouvre directement la page **Ambiances**. Le code reste le même d'une fois sur l'autre
 (le téléphone le garde : pas besoin de rescanner) ; *Nouveau code* déconnecte les téléphones et invalide l'ancien.

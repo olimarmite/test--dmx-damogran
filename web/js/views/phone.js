@@ -22,9 +22,16 @@ const rc = { id: "", peer: null, conns: new Set(), status: "", err: false, retry
 const rcCfg = () => (config && config.remote) || {};
 const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
 const rcSet = (txt, err = false) => { rc.status = txt; rc.err = err; renderPhone(); };
+// ICE : avec un serveur TURN configure, on le donne en plus des serveurs par defaut de PeerJS (config remplace tout)
+const rcTurn = () => { const t = rcCfg().turn; return t && t.urls && t.urls.length ? t : null; };
+const peerOptions = turn => Object.assign({}, window.DAMO_PEER, turn ? { config: { iceServers: [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"], username: "peerjs", credential: "peerjsp" },
+  { urls: turn.urls, username: turn.user, credential: turn.pass }] } } : {});
+const turnArg = t => t ? "&t=" + btoa(JSON.stringify({ u: t.urls, n: t.user, c: t.pass })).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") : "";
 function rcSync() {
-  const r = rcCfg(), want = rcHost && r.on && r.id && r.key ? r.id : "";
-  if (want !== rc.id) { rcStop(); if (want) rcStart(want); }
+  const r = rcCfg(), want = rcHost && r.on && r.id && r.key ? r.id : "", sig = JSON.stringify(r.turn || {});
+  if (want !== rc.id || (want && sig !== rc.sig)) { rcStop(); rc.sig = sig; if (want) rcStart(want); }
   renderPhone();
 }
 function rcStop() {
@@ -43,7 +50,7 @@ async function rcStart(id) {
   try { await loadScript(CDN.peer); }
   catch (e) { if (rc.id === id) { rcSet("Ce PC n'a pas Internet : la télécommande ne peut pas démarrer. Nouvel essai dans 15 s.", true); rcRetry(); } return; }
   if (rc.id !== id) return;
-  const peer = rc.peer = new Peer(id, window.DAMO_PEER || {});
+  const peer = rc.peer = new Peer(id, peerOptions(rcTurn()));
   peer.on("open", () => { if (rc.peer === peer) rcSet(rcCfg().mode === "data" ? "Prête : ouvre le lien sur le téléphone." : "Prête : scanne le code avec le téléphone."); });
   peer.on("connection", c => rcAccept(c));
   peer.on("disconnected", () => {
@@ -92,13 +99,15 @@ function rcSave(patch) {
 // page telecommande publiee par GitHub Pages (.github/workflows/pages.yml) : adresse proposee par defaut
 const DEFAULT_PAGE = "https://olimarmite.github.io/test--dmx-damogran/";
 const rcPageUrl = () => $("rcPage").value.trim();
+const rcTurnSave = () => rcSave({ turn: { urls: $("rcTurnUrls").value, user: $("rcTurnUser").value.trim(), pass: $("rcTurnPass").value.trim() } });
+for (const id of ["rcTurnUrls", "rcTurnUser", "rcTurnPass"]) $(id).onchange = rcTurnSave;
 $("rcPage").onchange = () => { if (rcPageUrl() !== (rcCfg().page || "")) rcSave({ page: rcPageUrl() }); };
 let miniHtml = null;   // client autonome : le meme fichier que la page hebergee, en version courte
 const dataLink = (id, key) => miniHtml ? "data:text/html;charset=utf-8," + encodeURI(miniHtml.replace(/\n/g, "")).replace(/#/g, "%23") + "#p=" + id + "&k=" + key : "";
 fetch("/remote/mini.html").then(r => r.ok ? r.text() : "").then(t => { miniHtml = t; if (config) renderPhone(); }).catch(() => { });
 for (const b of $("rcMode").querySelectorAll("button")) b.onclick = () => { if (rcCfg().mode !== b.dataset.mode) rcSave({ mode: b.dataset.mode }); };
 $("rcCopy").onclick = async () => { const u = rcUrl(); try { await navigator.clipboard.writeText(u); $("rcCopy").textContent = "Lien copié"; } catch (e) { $("rcCopy").textContent = "Copie impossible"; } setTimeout(() => { $("rcCopy").textContent = "Copier le lien"; }, 1800); };
-const rcUrl = () => { const r = rcCfg(); return r.on && r.id ? (r.mode === "data" ? dataLink(r.id, r.key) : (r.page || DEFAULT_PAGE).replace(/[?#].*$/, "") + "?p=" + r.id + "&k=" + r.key) : ""; };
+const rcUrl = () => { const r = rcCfg(); return r.on && r.id ? (r.mode === "data" ? dataLink(r.id, r.key) : (r.page || DEFAULT_PAGE).replace(/[?#].*$/, "") + "?p=" + r.id + "&k=" + r.key + turnArg(rcTurn())) : ""; };
 $("rcToggle").onclick = () => {
   const r = rcCfg();
   if (r.on) return rcSave({ on: false });
@@ -116,6 +125,9 @@ function renderPhone() {
   $("rcChipText").textContent = n > 1 ? `${n} téléphones` : "Téléphone";
   if (!rcHost) return;
   if (document.activeElement !== $("rcPage")) $("rcPage").value = r.page || DEFAULT_PAGE;
+  const t = r.turn || {};
+  if (!$("rcTurnBox").contains(document.activeElement)) { $("rcTurnUrls").value = (t.urls || []).join("\n"); $("rcTurnUser").value = t.user || ""; $("rcTurnPass").value = t.pass || ""; }
+  if (t.urls && t.urls.length && !rc.turnShown) { rc.turnShown = true; $("rcTurnBox").open = true; }
   $("rcToggle").textContent = r.on ? "Désactiver" : "Activer";
   $("rcNew").hidden = !r.on;
   const url = rcUrl(), data = r.mode === "data";

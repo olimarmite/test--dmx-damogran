@@ -40,6 +40,7 @@ const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(l
 if (!h.get("p") && q.get("p")) { h.set("p", q.get("p")); h.set("k", q.get("k") || ""); }
 if (h.get("p") && h.get("k")) {
   target = { p: h.get("p"), k: h.get("k") };
+  try { const t = q.get("t") || h.get("t"); if (t) { const j = JSON.parse(atob(t.replace(/-/g, "+").replace(/_/g, "/"))); if (Array.isArray(j.u) && j.u.every(u => /^turns?:/.test(u)) && j.n && j.c) target.t = j; } } catch (e) { }
   try { localStorage.setItem("damogran.remote", JSON.stringify(target)); } catch (e) { }
   history.replaceState(null, "", location.pathname);   // la cle ne reste pas dans la barre d'adresse
 } else {
@@ -114,7 +115,13 @@ function connect() {
 
 function start() {
   if (typeof Peer === "undefined") return show("Pas d'Internet sur ce téléphone ?", "Recharge la page quand le réseau revient.", true);
-  peer = new Peer(window.DAMO_PEER || {});
+  // serveur TURN eventuel, donne dans le lien (&t=) : s'ajoute aux serveurs par defaut de PeerJS
+  let opts = Object.assign({}, window.DAMO_PEER);
+  if (target.t) opts.config = { iceServers: [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"], username: "peerjs", credential: "peerjsp" },
+    { urls: target.t.u, username: target.t.n, credential: target.t.c }] };
+  peer = new Peer(opts);
   peer.on("open", () => { if (!conn || !conn.open) connect(); });
   peer.on("disconnected", () => { if (!peer.destroyed) setTimeout(() => peer.disconnected && !peer.destroyed && peer.reconnect(), 2000); });
   peer.on("error", e => {

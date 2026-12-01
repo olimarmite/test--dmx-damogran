@@ -54,7 +54,23 @@ def clean_remote(r):
         page = ""
     # mode "hosted" : page statique hebergee ; mode "data" : client autonome dans l'adresse (data:text/html,...)
     return {"on": bool(r.get("on")), "id": tok(r.get("id")), "key": tok(r.get("key")), "page": page,
-            "mode": "data" if r.get("mode") == "data" else "hosted"}
+            "mode": "data" if r.get("mode") == "data" else "hosted", "turn": clean_turn(r.get("turn"))}
+
+
+TURN_URL = re.compile(r"^turns?:[A-Za-z0-9.\-\[\]:]+(\?transport=(tcp|udp))?$")
+
+
+def clean_turn(t):
+    """Serveur TURN (relais WebRTC, utile en 5G) : adresses turn:/turns:, utilisateur, mot de passe. {} si incomplet."""
+    if not isinstance(t, dict):
+        return {}
+    raw = t.get("urls") or []
+    if isinstance(raw, str):
+        raw = re.split(r"[\s,;]+", raw)
+    urls = [u for u in (str(x).strip() for x in raw) if TURN_URL.match(u)][:4]
+    user = re.sub(r"[\x00-\x1f\x7f]", "", str(t.get("user") or "")).strip()[:200]
+    cred = re.sub(r"[\x00-\x1f\x7f]", "", str(t.get("pass") or "")).strip()[:200]
+    return {"urls": urls, "user": user, "pass": cred} if urls and user and cred else {}
 
 
 def parse_layout(layout):

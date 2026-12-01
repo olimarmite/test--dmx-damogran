@@ -19,6 +19,21 @@ const { sleep, ok } = T;
   ok(!overflow, 'pas de debordement horizontal (spots)');
   await pg.goto(`http://127.0.0.1:${T.port}/#reglages/fixtures`); await sleep(900);
   ok(!(await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), 'pas de debordement horizontal (reglages projecteurs)');
+  // serveur TURN : ajoute au lien (&t=) et aux options WebRTC du PC
+  await pg.goto(`http://127.0.0.1:${T.port}/`); await sleep(800);
+  const turn = await pg.evaluate(() => {
+    config.remote = { on: true, id: 'damogran-x', key: 'k1', mode: 'hosted', page: 'https://e.x/', turn: { urls: ['turns:a.b:443', 'turn:a.b:443?transport=tcp'], user: 'u', pass: 'p' } };
+    const u = new URL(rcUrl()), t = u.searchParams.get('t');
+    return { url: u.search, dec: JSON.parse(atob(t.replace(/-/g, '+').replace(/_/g, '/'))), opt: peerOptions(rcTurn()), sans: peerOptions(null) };
+  });
+  ok(turn.dec.u.length === 2 && turn.dec.n === 'u' && turn.dec.c === 'p' && /^\?p=damogran-x&k=k1&t=/.test(turn.url), 'lien : ?p&k&t= avec le serveur TURN');
+  ok(turn.opt.config.iceServers.length === 3 && turn.opt.config.iceServers[2].username === 'u', 'PC : serveur TURN ajoute aux serveurs par defaut');
+  ok(!turn.sans.config, 'sans TURN : options PeerJS par defaut');
+  { const tp = await ctx.newPage(), enc = Buffer.from(JSON.stringify({ u: ['turns:a.b:443'], n: 'u', c: 'p' })).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    await tp.goto('file://' + require('path').join(H.ROOT, 'remote', 'index.html') + '?p=damogran-abc&k=cle123&t=' + enc); await sleep(800);
+    const got = await tp.evaluate(() => JSON.parse(localStorage.getItem('damogran.remote')));
+    ok(got.t && got.t.u[0] === 'turns:a.b:443' && got.t.n === 'u' && got.t.c === 'p', 'telephone : serveur TURN lu dans le lien');
+    await tp.close(); }
   // page telecommande hebergee : l'identifiant et la cle sont lus dans ?p=&k= (ou dans l'ancien #p=&k=), puis retires de l'adresse
   for (const [suffix, nom] of [['?p=damogran-abc&k=cle123', 'query'], ['#p=damogran-abc&k=cle123', 'fragment']]) {
     const rp = await ctx.newPage();
