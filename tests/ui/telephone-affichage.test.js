@@ -19,6 +19,15 @@ const { sleep, ok } = T;
   ok(!overflow, 'pas de debordement horizontal (spots)');
   await pg.goto(`http://127.0.0.1:${T.port}/#reglages/fixtures`); await sleep(900);
   ok(!(await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), 'pas de debordement horizontal (reglages projecteurs)');
+  // page telecommande hebergee : l'identifiant et la cle sont lus dans ?p=&k= (ou dans l'ancien #p=&k=), puis retires de l'adresse
+  for (const [suffix, nom] of [['?p=damogran-abc&k=cle123', 'query'], ['#p=damogran-abc&k=cle123', 'fragment']]) {
+    const rp = await ctx.newPage();
+    await rp.goto('file://' + require('path').join(H.ROOT, 'remote', 'index.html') + suffix); await sleep(800);
+    const got = await rp.evaluate(() => JSON.parse(localStorage.getItem('damogran.remote') || 'null'));
+    ok(got && got.p === 'damogran-abc' && got.k === 'cle123', 'telecommande hebergee : lien en ' + nom + ' lu');
+    ok(!/[?#]/.test(await rp.evaluate(() => location.href.replace(/^file:/, ''))), 'telecommande hebergee : cle retiree de la barre d\'adresse (' + nom + ')');
+    await rp.close();
+  }
   ok(errs.length === 0, 'aucune erreur JS ' + errs.join('|'));
   await b.close(); await T.finish();
 })().catch(e => T.fail(e));
