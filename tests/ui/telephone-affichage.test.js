@@ -7,7 +7,7 @@ const T = H.create({ port: 18850, capPort: 19850, config: { fixtures: [fx(1, 'Fa
 const { sleep, ok } = T;
 
 (async () => {
-  await sleep(1200);
+  await T.ready();
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.goto(`http://127.0.0.1:${T.port}/`); await sleep(1000);

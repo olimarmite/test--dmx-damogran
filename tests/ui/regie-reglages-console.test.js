@@ -11,7 +11,7 @@ const settle = async (ms = 450) => { T.clear(); await sleep(ms); return T.last()
 const st = async () => (await (await fetch(`http://127.0.0.1:${T.port}/api/state`)).json());
 
 (async () => {
-  await sleep(1200);
+  await T.ready();
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 1440, height: 900 } });
   const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('dialog', d => d.accept());
   await pg.goto(`http://127.0.0.1:${T.port}/`); await sleep(1000);

@@ -10,7 +10,7 @@ const api = async p => (await (await fetch(`http://127.0.0.1:${T.port}${p}`)).js
 const D = pg => pg.evaluate(() => JSON.parse(JSON.stringify(draft.fixtures.map(f => ({ n: f.name, a: f.address, u: f.universe, p: f.pos, g: f.groups, m: f.model })))));
 
 (async () => {
-  await sleep(1200);
+  await T.ready();
   // --- migration
   const cfg = (await api('/api/state')).config;
   ok(cfg.models.length === 1 && cfg.fixtures.every(f => f.model === cfg.models[0].id), 'migration : un modele pour 4 projecteurs');

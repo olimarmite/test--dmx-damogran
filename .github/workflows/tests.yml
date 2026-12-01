@@ -10,7 +10,7 @@ permissions:
 jobs:
   python:
     name: Python ${{ matrix.python }} (unitaires + lumière)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04   # 3.8 n'existe plus sur ubuntu-latest
     strategy:
       matrix:
         python: ["3.8", "3.12"]

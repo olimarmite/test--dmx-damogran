@@ -27,6 +27,10 @@ function create({ config, port, capPort, python = process.env.PYTHON || 'python3
     clear() { frames = []; },
     last() { return frames[frames.length - 1] || []; },
     ok(cond, msg) { console.log((cond ? 'OK   ' : 'FAIL ') + msg); if (!cond) fails++; },
+    async ready() {   // attend que le serveur reponde (au lieu d'une pause fixe)
+      for (let i = 0; i < 100; i++) { try { await fetch(`http://127.0.0.1:${port}/api/state`); return; } catch (e) { await sleep(100); } }
+      throw new Error('le serveur ne repond pas');
+    },
     url: p => `http://127.0.0.1:${port}${p || '/'}`,
     state: async () => (await fetch(`http://127.0.0.1:${port}/api/state`)).json(),
     async finish() {
