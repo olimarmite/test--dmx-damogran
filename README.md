@@ -95,6 +95,8 @@ Le téléphone pilote Damogran en direct (pair à pair, WebRTC), sans être sur 
 
 **Une seule fois : mettre en ligne la page télécommande.** C'est le petit fichier `remote/index.html`, une page statique
 (elle ne contient pas l'interface : le téléphone la reçoit du PC, toujours à jour).
+- GitHub Pages (gratuit, déjà prévu dans ce dépôt) : *Settings > Pages > Source : GitHub Actions*, une seule fois. Le workflow
+  `.github/workflows/pages.yml` publie `remote/` à chaque changement, à `https://<compte>.github.io/<dépôt>/`.
 - Cloudflare (gratuit) : tableau de bord > *Workers & Pages* > *Create* > *Pages* > *Upload assets*, un nom de projet
   (par ex. `damogran-salle`), glisser le dossier `remote`, *Deploy*. L'adresse est du type `https://damogran-salle.pages.dev/`.
 - Ou n'importe quel hébergement statique (Netlify Drop : glisser le dossier `remote` sur https://app.netlify.com/drop).
