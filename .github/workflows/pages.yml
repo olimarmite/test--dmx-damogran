@@ -1,4 +1,4 @@
-name: Page télécommande
+name: Page télécommande   # publie remote/ sur GitHub Pages
 
 on:
   push:
