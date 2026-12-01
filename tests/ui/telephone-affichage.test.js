@@ -34,6 +34,13 @@ const { sleep, ok } = T;
     const got = await tp.evaluate(() => JSON.parse(localStorage.getItem('damogran.remote')));
     ok(got.t && got.t.u[0] === 'turns:a.b:443' && got.t.n === 'u' && got.t.c === 'p', 'telephone : serveur TURN lu dans le lien');
     await tp.close(); }
+  // diagnostic IPv4 / IPv6 des candidats ICE (PC et telephone : meme logique)
+  const cands = [{ type: 'host', address: '192.168.1.5' }, { type: 'host', address: '2a01:cb00::1' }, { type: 'host', address: 'abc.local' }, { type: 'srflx', candidate: 'candidate:1 1 udp 1686052607 81.2.3.4 5555 typ srflx' }, { type: 'srflx', candidate: 'candidate:2 1 udp 1686052607 2a01:cb00::2 5555 typ srflx' }];
+  const fam = await pg.evaluate(cs => { const c = {}; for (const x of cs) { const t = x.type, f = candFamily(x); (c[t] = c[t] || {})[f] = (c[t][f] || 0) + 1; } return candLine(c); }, cands);
+  ok(fam === 'host v4:1 v6:1 mdns:1 · srflx v4:1 v6:1 · relay 0', 'diagnostic PC : candidats par famille (' + fam + ')');
+  { const tp = await ctx.newPage(); await tp.goto('file://' + require('path').join(H.ROOT, 'remote', 'index.html') + '?p=damogran-abc&k=cle123'); await sleep(600);
+    const l = await tp.evaluate(cs => { const c = {}; for (const x of cs) candCount(c, x); return candLine(c); }, cands);
+    ok(l === fam, 'diagnostic telephone : meme resultat (' + l + ')'); await tp.close(); }
   // page telecommande hebergee : l'identifiant et la cle sont lus dans ?p=&k= (ou dans l'ancien #p=&k=), puis retires de l'adresse
   for (const [suffix, nom] of [['?p=damogran-abc&k=cle123', 'query'], ['#p=damogran-abc&k=cle123', 'fragment']]) {
     const rp = await ctx.newPage();

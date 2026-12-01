@@ -39,7 +39,7 @@ function rcStop() {
   for (const c of rc.conns) try { c.close(); } catch (e) { }
   rc.conns.clear();
   if (rc.peer) try { rc.peer.destroy(); } catch (e) { }
-  rc.peer = null; rc.id = ""; rc.status = ""; rc.err = false;
+  rc.peer = null; rc.id = ""; rc.status = ""; rc.err = false; rc.cand = null;
 }
 function rcRetry() {
   const id = rc.id; clearTimeout(rc.retry);
@@ -64,8 +64,17 @@ async function rcStart(id) {
     rcRetry();
   });
 }
+// candidats ICE gardes cote PC (type + famille d'adresse) : montre si le PC a une IPv6 publique
+const candFamily = c => { const a = c.address || String(c.candidate || "").split(" ")[4] || ""; return a.includes(":") ? "v6" : /\.local$/.test(a) ? "mdns" : "v4"; };
+const candLine = cand => ["host", "srflx", "relay"].map(t => { const o = cand[t] || {}, k = ["v4", "v6", "mdns"].filter(f => o[f]); return t + " " + (k.length ? k.map(f => f + ":" + o[f]).join(" ") : "0"); }).join(" · ");
+function rcWatchIce(c) {
+  const pc = c.peerConnection; if (!pc) return setTimeout(() => rcWatchIce(c), 200);
+  rc.cand = {};
+  pc.addEventListener("icecandidate", e => { if (!e.candidate || !e.candidate.type) return; const t = e.candidate.type, f = candFamily(e.candidate); (rc.cand[t] = rc.cand[t] || {})[f] = (rc.cand[t][f] || 0) + 1; renderPhone(); });
+}
 function rcAccept(c) {
   let ok = false;
+  rcWatchIce(c);
   const kick = setTimeout(() => { if (!ok) c.close(); }, 10000);
   const drop = () => { rc.conns.delete(c); renderPhone(); };
   c.on("close", drop); c.on("error", drop);
@@ -134,6 +143,7 @@ function renderPhone() {
   for (const bt of $("rcMode").querySelectorAll("button")) bt.setAttribute("aria-pressed", String((bt.dataset.mode === "data") === data));
   $("rcPageRow").hidden = data;
   $("rcStatus").textContent = !r.on ? (rc.err ? rc.status : "Désactivée.") : rc.status + (n ? ` · ${n} téléphone${n > 1 ? "s" : ""} connecté${n > 1 ? "s" : ""}` : "");
+  $("rcCand").textContent = rc.cand ? "Candidats de ce PC : " + candLine(rc.cand) : "";
   $("rcStatus").style.color = rc.err ? "var(--red)" : "var(--ink)";
   // Un lien data: ne s'ouvre pas depuis un QR code (l'appareil photo de l'iPhone repond « aucune donnee utilisable ») :
   // le QR code n'existe qu'avec une page hebergee. En mode autonome : copier le lien.
