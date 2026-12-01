@@ -57,7 +57,7 @@ document.addEventListener("keydown", e => {
   if (e.key === " ") { e.preventDefault(); go(); }
   else if (/^[1-9]$/.test(e.key)) { const s = (state.scenes || [])[+e.key - 1]; if (s) recallScene(s.id); }
   else if (e.key === "b" || e.key === "B") toggleBlackout();
-  else if (e.key === "Escape" && !$("sceneDlg").open) { selected.clear(); arrange = false; moving = null; render(); }
+  else if (e.key === "Escape" && !$("sceneDlg").open) { selected.clear(); render(); }
 });
 
 route();
