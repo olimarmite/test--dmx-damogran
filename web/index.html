@@ -144,6 +144,7 @@
     <div class="settings">
       <nav class="subnav" aria-label="Réglages" id="subnav">
         <button type="button" data-pane="fixtures">Projecteurs</button>
+        <button type="button" data-pane="models">Modèles</button>
         <button type="button" data-pane="console">Console &amp; MIDI</button>
         <button type="button" data-pane="network">Réseau Art-Net</button>
         <button type="button" data-pane="phone">Téléphone</button>
@@ -151,29 +152,8 @@
         <a class="btn quiet" href="#spots" style="margin-top:12px">← Retour aux spots</a>
       </nav>
 
-      <div class="pane" data-pane="fixtures">
-        <h3>Projecteurs</h3>
-        <div class="tablewrap">
-          <table>
-            <thead><tr><th>Nom</th><th>Univers</th><th>Adresse</th><th>Canaux</th><th><span hidden>Retirer</span></th></tr></thead>
-            <tbody id="fxRows"></tbody>
-          </table>
-        </div>
-        <div class="row"><button class="btn" id="addFx" type="button">+ Ajouter un projecteur</button><span class="spacer"></span><button class="btn primary" id="saveFx" type="button">Enregistrer</button></div>
-        <div class="warn" id="overlap"></div>
-        <p class="help"><b>Univers</b> : numéro Art-Net, à partir de 0 (l'univers 1 de MagicQ est en général l'Art-Net 0).
-          <b>Canaux</b> : l'ordre des canaux, séparés par des virgules. <code>D</code> luminosité, <code>R</code> <code>G</code> <code>B</code>,
-          <code>L</code> lime, <code>W</code> blanc, <code>A</code> ambre, <code>U</code> UV, un nombre = valeur fixe, <code>-</code> = 0.
-          ETC ColorSource en mode Dir (6 canaux) : <code>D,R,G,B,L,0</code>. En mode 5ch : <code>D,R,G,B,0</code>.</p>
-        <div class="panel" style="display:flex;flex-direction:column;gap:10px">
-          <h2>Chercher les projecteurs</h2>
-          <div class="row"><button class="btn" id="discover" type="button">Chercher</button><span class="hint" id="discPhase"></span></div>
-          <div class="err" id="discError"></div>
-          <div id="discNodes"></div>
-          <div id="discDevices"></div>
-          <p class="help">Les nodes Art-Net répondent toujours. Les projecteurs ne sont trouvés que s'ils gèrent le RDM (mode et adresse réels). MagicQ doit être fermé pendant la recherche.</p>
-        </div>
-      </div>
+      <div class="pane" data-pane="fixtures" id="fxPane"></div>
+      <div class="pane" data-pane="models" id="mdPane" hidden></div>
 
       <div class="pane" data-pane="console" hidden>
         <h3>Console &amp; MIDI</h3>
@@ -270,6 +250,8 @@
 <script src="js/plan.js"></script>
 <script src="js/remote.js"></script>
 <script src="js/settings.js"></script>
+<script src="js/fixtures.js"></script>
+<script src="js/models.js"></script>
 <script src="js/console.js"></script>
 <script src="js/main.js"></script>
 </body>

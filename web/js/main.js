@@ -15,7 +15,7 @@ function route() {
   }
   $("settingsLink").hidden = view === "reglages";
   if (view === "reglages") { if (prev !== "reglages") { settingsLoaded = false; loadSettings(); } showPane(p || pane); }
-  else if (prev === "reglages") queue({ raw: null });   // le testeur de canal s'arrete en quittant les reglages
+  else if (prev === "reglages") { queue({ raw: null, identify_stop: true }); api("/api/test", { ids: [] }).catch(() => { }); }   // test, identification et testeur s'arretent en quittant les reglages
   if (config) render();
 }
 window.addEventListener("hashchange", route);
@@ -36,7 +36,7 @@ function render() {
   renderChips(); renderHeader();
   renderScenes(); renderFx();   // la bande regie reste juste, meme dans les reglages
   if (view !== "reglages") { renderTools(); if (view === "spots") renderCards(); else if (view === "plan") renderPlan(); }
-  else { renderDiscovery(); if (pane === "console") renderConsole(); }
+  else if (pane === "console") renderConsole();
 }
 // animation des apercus pendant un effet : au plus 3 images par seconde (pas de flash a l'ecran),
 // et rien si le systeme demande moins d'animations
