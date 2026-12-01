@@ -5,7 +5,10 @@ import re
 import urllib.request
 
 SEARCH_URL = "https://open-fixture-library.org/api/v1/get-search-results"
-FIXTURE_URL = "https://raw.githubusercontent.com/OpenLightingProject/open-fixture-library/master/fixtures/%s.json"
+# Les profils sont lus a un commit precis du depot (pas « master ») : le resultat ne change pas sans qu'on le decide.
+# Pour mettre a jour : prendre le dernier commit de https://github.com/OpenLightingProject/open-fixture-library et le coller ici.
+OFL_COMMIT = "d4cc0dd6dc58eddb5edcca2186292b421dc8bf92"
+FIXTURE_URL = "https://raw.githubusercontent.com/OpenLightingProject/open-fixture-library/" + OFL_COMMIT + "/fixtures/%s.json"
 KEY_RE = re.compile(r"^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$")
 COLORS = {"Red": "R", "Green": "G", "Blue": "B", "Lime": "L", "White": "W", "Warm White": "W", "Cold White": "W", "Amber": "A", "UV": "U"}
 

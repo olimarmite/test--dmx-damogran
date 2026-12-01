@@ -27,7 +27,7 @@ if not exist "%UV%" (
   exit /b 1
 )
 
-"%UV%" run --python-preference only-managed damogran.py %*
+"%UV%" run --python 3.12.7 --python-preference only-managed damogran.py %*
 
 :done
 if errorlevel 1 pause

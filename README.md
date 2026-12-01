@@ -133,6 +133,25 @@ et ses faders et boutons s'affectent de la même façon dans Réglages > Console
 Un fader n'agit que quand on le bouge : à la connexion, Damogran prend la position des faders sans rien changer.
 MagicQ et Damogran tournent alors sur le même PC : c'est à tester avant un spectacle.
 
+## Versions figées
+
+Rien n'est installé « en dernière version » : tout est fixé, pour que le logiciel se comporte pareil d'un PC à l'autre.
+
+| Quoi | Version | Où c'est fixé |
+|---|---|---|
+| Python | 3.12.7 | `Lancer.bat`, `Lancer.sh` (option `--python 3.12.7` de uv), `.python-version` |
+| uv (installé par `Lancer.bat`) | 0.13.5 | `Lancer.bat` (adresse du script d'installation) |
+| PeerJS (télécommande) | 1.5.5, avec empreinte SRI | `web/js/remote.js`, `remote/index.html`, `remote/mini.html` |
+| qrcode-generator (QR code) | 1.4.4, avec empreinte SRI | `web/js/remote.js` |
+| Profils Open Fixture Library | commit `d4cc0dd6…` du dépôt | `app/ofl.py` (`OFL_COMMIT`) |
+
+Le code lui-même n'a aucune dépendance (bibliothèque standard de Python) et reste compatible Python 3.8 à 3.14.
+Pour changer une version, la modifier à ces endroits (et, pour une bibliothèque en ligne, recalculer son empreinte SRI).
+Sans uv, `Lancer.sh` retombe sur le `python3` du système (3.8 ou plus) : ce cas-là n'est pas figé.
+Python portable pour un PC sans Internet : `python-3.12.7-embed-amd64.zip` de python.org
+(SHA-256 `0d57bb6cb078b74d23dbfe91f77d6780d45bed328911609f1f7ee2ba1606bf44`), extrait dans un dossier `python\`.
+Le service de recherche de l'Open Fixture Library (`/api/v1/get-search-results`) n'a pas de version figeable de notre côté.
+
 ## Structure du code
 
 ```

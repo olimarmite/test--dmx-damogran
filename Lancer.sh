@@ -3,7 +3,7 @@
 cd "$(dirname "$0")" || exit 1
 
 if command -v uv >/dev/null 2>&1; then
-  exec uv run damogran.py "$@"
+  exec uv run --python 3.12.7 damogran.py "$@"   # Python 3.12.7 fige (telecharge par uv au premier lancement)
 elif command -v python3 >/dev/null 2>&1 && python3 -c 'import sys; sys.exit(sys.version_info < (3, 8))'; then
   exec python3 damogran.py "$@"
 fi
