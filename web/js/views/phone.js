@@ -89,6 +89,8 @@ function rcSave(patch) {
     catch (e) { rcSet("Erreur : " + e.message, true); }
   });
 }
+// page telecommande publiee par GitHub Pages (.github/workflows/pages.yml) : adresse proposee par defaut
+const DEFAULT_PAGE = "https://olimarmite.github.io/test--dmx-damogran/";
 const rcPageUrl = () => $("rcPage").value.trim();
 $("rcPage").onchange = () => { if (rcPageUrl() !== (rcCfg().page || "")) rcSave({ page: rcPageUrl() }); };
 let miniHtml = null;   // client autonome : le meme fichier que la page hebergee, en version courte
@@ -96,12 +98,12 @@ const dataLink = (id, key) => miniHtml ? "data:text/html;charset=utf-8," + encod
 fetch("/remote/mini.html").then(r => r.ok ? r.text() : "").then(t => { miniHtml = t; if (config) renderPhone(); }).catch(() => { });
 for (const b of $("rcMode").querySelectorAll("button")) b.onclick = () => { if (rcCfg().mode !== b.dataset.mode) rcSave({ mode: b.dataset.mode }); };
 $("rcCopy").onclick = async () => { const u = rcUrl(); try { await navigator.clipboard.writeText(u); $("rcCopy").textContent = "Lien copié"; } catch (e) { $("rcCopy").textContent = "Copie impossible"; } setTimeout(() => { $("rcCopy").textContent = "Copier le lien"; }, 1800); };
-const rcUrl = () => { const r = rcCfg(); return r.on && r.id ? (r.mode === "data" ? dataLink(r.id, r.key) : r.page ? r.page.replace(/#.*$/, "") + "#p=" + r.id + "&k=" + r.key : "") : ""; };
+const rcUrl = () => { const r = rcCfg(); return r.on && r.id ? (r.mode === "data" ? dataLink(r.id, r.key) : (r.page || DEFAULT_PAGE).replace(/#.*$/, "") + "#p=" + r.id + "&k=" + r.key) : ""; };
 $("rcToggle").onclick = () => {
   const r = rcCfg();
   if (r.on) return rcSave({ on: false });
   if (r.mode !== "data" && !/^https?:\/\/\S+$/.test(rcPageUrl())) { $("rcPage").focus(); return rcSet("Indique d'abord l'adresse de la page télécommande (voir le README).", true); }
-  rcSave({ on: true, page: rcPageUrl() || r.page || "", id: r.id || "damogran-" + rnd(20), key: r.key || rnd(24) });
+  rcSave({ on: true, page: rcPageUrl() || r.page || DEFAULT_PAGE, id: r.id || "damogran-" + rnd(20), key: r.key || rnd(24) });
 };
 $("rcNew").onclick = () => {
   if (confirm("Les téléphones connectés seront déconnectés et l'ancien code ne marchera plus. Continuer ?"))
@@ -113,7 +115,7 @@ function renderPhone() {
   $("rcChip").hidden = !n;
   $("rcChipText").textContent = n > 1 ? `${n} téléphones` : "Téléphone";
   if (!rcHost) return;
-  if (document.activeElement !== $("rcPage")) $("rcPage").value = r.page || "";
+  if (document.activeElement !== $("rcPage")) $("rcPage").value = r.page || DEFAULT_PAGE;
   $("rcToggle").textContent = r.on ? "Désactiver" : "Activer";
   $("rcNew").hidden = !r.on;
   const url = rcUrl(), data = r.mode === "data";
