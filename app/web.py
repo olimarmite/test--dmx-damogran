@@ -44,7 +44,7 @@ class Handler(BaseHTTPRequestHandler):
 
     ROUTES = {"/api/state": "patch_state", "/api/config": "set_config", "/api/input": "set_input",
               "/api/layout": "set_layout", "/api/midi": "midi_input", "/api/scene": "scene_action",
-              "/api/discover": "start_discovery"}
+              "/api/discover": "start_discovery", "/api/test": "test_channels"}
 
     def do_POST(self):
         try:

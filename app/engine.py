@@ -8,7 +8,7 @@ import time
 
 from .artnet import OP_DMX, artdmx, local_ips
 from .colors import hs_to_rgb, white_values
-from .config import CONFIG_PATH, DEFAULT_CONFIG, STATE_PATH, clean_remote, default_input, load_json, parse_layout, save_json
+from .config import CONFIG_PATH, DEFAULT_CONFIG, STATE_PATH, clean_remote, default_input, load_json, normalize_config, parse_layout, save_json
 from .discovery import Discovery
 from .effects import EFFECTS, effect_values
 
@@ -23,6 +23,7 @@ class Engine:
         self.config = load_json(CONFIG_PATH, None) or json.loads(json.dumps(DEFAULT_CONFIG))
         self.config.setdefault("input", default_input(self.config["fixtures"]))
         self.config.setdefault("grid", {"cols": 12, "rows": 7})
+        normalize_config(self.config)
         self.state = load_json(STATE_PATH, None) or {}
         for k, v in (("master", 255), ("blackout", False), ("fixtures", {}), ("scenes", []),
                      ("fade", 2.0), ("active_scene", None), ("effect", None)):
@@ -30,6 +31,7 @@ class Engine:
         self.state.pop("speed", None)   # ancienne cle, plus utilisee
         self.fade = None         # fondu en cours : {"from", "to", "t0", "dur"}
         self.raw = None          # {"universe", "address", "value"} testeur de canal
+        self.test = None         # {"ids", "values", "until"} : test des canaux d'une selection (s'arrete seul sans nouvelles)
         self.identify = {}       # id -> timestamp de fin
         self.sock = None
         self.sock_key = None
@@ -112,6 +114,17 @@ class Engine:
                 if 0 <= ch < 512:
                     v = tok if isinstance(tok, int) else vals.get(tok, 0)
                     buf[ch] = max(0, min(255, int(round(v))))
+        t = self.test
+        if t and t["until"] > now:
+            for fx in self.config["fixtures"]:
+                if fx["id"] in t["ids"]:
+                    buf = unis.setdefault(int(fx.get("universe", 0)), bytearray(512))
+                    base = int(fx.get("address", 1)) - 1
+                    for i, v in enumerate(t["values"]):
+                        if 0 <= base + i < 512:
+                            buf[base + i] = max(0, min(255, int(v)))
+        elif t:
+            self.test = None
         if self.raw:
             uni = int(self.raw["universe"])
             buf = unis.setdefault(uni, bytearray(512))
@@ -297,7 +310,23 @@ class Engine:
                     x, y = pos[fx["id"]]
                     fx["x"] = max(0, min(self.config["grid"]["cols"] - 1, int(x)))
                     fx["y"] = max(0, min(self.config["grid"]["rows"] - 1, int(y)))
+            for fx in self.config["fixtures"]:   # plan libre : position en fraction de la scene
+                p = (body.get("pos") or {}).get(fx["id"])
+                if isinstance(p, (list, tuple)) and len(p) == 2:
+                    fx["pos"] = [round(max(0.0, min(1.0, float(p[0]))), 4), round(max(0.0, min(1.0, float(p[1]))), 4)]
             save_json(CONFIG_PATH, self.config)
+
+    def test_channels(self, body):
+        """Test des canaux : les valeurs envoyees s'ajoutent aux projecteurs choisis pendant ~3 s
+        (le navigateur renouvelle toutes les secondes ; sans nouvelles, tout revient seul)."""
+        with self.lock:
+            ids = {str(i) for i in (body.get("ids") or [])}
+            vals = body.get("values")
+            if not ids or not isinstance(vals, list):
+                self.test = None
+            else:
+                self.test = {"ids": ids, "values": [max(0, min(255, int(v))) for v in vals[:64]], "until": time.time() + 3.0}
+        self.wake.set()
 
     # ---- MIDI : le navigateur lit le controleur USB et transmet chaque mouvement ----
     def midi_input(self, body):
@@ -353,8 +382,11 @@ class Engine:
                 self._set_effect(body["effect"])
             if "raw" in body:
                 self.raw = body["raw"] or None
+            dur = max(1.0, min(60.0, float(body.get("identify_for", 2.5))))
             for fid in body.get("identify") or []:
-                self.identify[fid] = time.time() + 2.5
+                self.identify[fid] = time.time() + dur
+            if body.get("identify_stop"):
+                self.identify.clear()
             self.dirty = True
         self.wake.set()
 
@@ -444,7 +476,10 @@ class Engine:
                 "address": max(1, min(512, int(fx.get("address", 1)))),
                 "layout": str(fx.get("layout") or "D,R,G,B"),
             })
-            if isinstance(fx.get("x"), int) and isinstance(fx.get("y"), int):   # place sur le plan
+            for k in ("model", "groups", "pos"):
+                if k in fx:
+                    fixtures[-1][k] = fx[k]
+            if isinstance(fx.get("x"), int) and isinstance(fx.get("y"), int):   # ancienne place sur la grille
                 fixtures[-1]["x"], fixtures[-1]["y"] = fx["x"], fx["y"]
         with self.lock:
             self.config = {
@@ -455,8 +490,11 @@ class Engine:
                 "fixtures": fixtures,
                 "input": self.config.get("input") or default_input(fixtures),
                 "grid": self.config.get("grid") or {"cols": 12, "rows": 7},
+                "models": cfg["models"] if "models" in cfg else self.config.get("models") or [],
+                "groups": cfg["groups"] if "groups" in cfg else self.config.get("groups") or [],
                 "remote": clean_remote(cfg["remote"]) if "remote" in cfg else self.config.get("remote"),
             }
+            normalize_config(self.config)
             self.sock_key = None
             save_json(CONFIG_PATH, self.config)
         self.wake.set()
