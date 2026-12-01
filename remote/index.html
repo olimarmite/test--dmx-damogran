@@ -33,13 +33,15 @@
 const $ = id => document.getElementById(id);
 const show = (text, sub = "", err = false) => { $("msg").hidden = false; $("msg").classList.toggle("err", err); $("msgText").textContent = text; $("msgSub").textContent = sub; };
 
-// le QR code donne #p=<identifiant du PC>&k=<cle> ; on le garde pour pouvoir recharger la page
+// le QR code donne ?p=<identifiant du PC>&k=<cle> (ou #p=...&k=..., ancien format : certains telephones retirent le #) ;
+// on le garde pour pouvoir recharger la page
 let target = null;
-const h = new URLSearchParams(location.hash.slice(1));
+const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
+if (!h.get("p") && q.get("p")) { h.set("p", q.get("p")); h.set("k", q.get("k") || ""); }
 if (h.get("p") && h.get("k")) {
   target = { p: h.get("p"), k: h.get("k") };
   try { localStorage.setItem("damogran.remote", JSON.stringify(target)); } catch (e) { }
-  history.replaceState(null, "", location.pathname + location.search);   // la cle ne reste pas dans la barre d'adresse
+  history.replaceState(null, "", location.pathname);   // la cle ne reste pas dans la barre d'adresse
 } else {
   try { target = JSON.parse(localStorage.getItem("damogran.remote") || "null"); } catch (e) { }
 }

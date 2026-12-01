@@ -98,7 +98,7 @@ const dataLink = (id, key) => miniHtml ? "data:text/html;charset=utf-8," + encod
 fetch("/remote/mini.html").then(r => r.ok ? r.text() : "").then(t => { miniHtml = t; if (config) renderPhone(); }).catch(() => { });
 for (const b of $("rcMode").querySelectorAll("button")) b.onclick = () => { if (rcCfg().mode !== b.dataset.mode) rcSave({ mode: b.dataset.mode }); };
 $("rcCopy").onclick = async () => { const u = rcUrl(); try { await navigator.clipboard.writeText(u); $("rcCopy").textContent = "Lien copié"; } catch (e) { $("rcCopy").textContent = "Copie impossible"; } setTimeout(() => { $("rcCopy").textContent = "Copier le lien"; }, 1800); };
-const rcUrl = () => { const r = rcCfg(); return r.on && r.id ? (r.mode === "data" ? dataLink(r.id, r.key) : (r.page || DEFAULT_PAGE).replace(/#.*$/, "") + "#p=" + r.id + "&k=" + r.key) : ""; };
+const rcUrl = () => { const r = rcCfg(); return r.on && r.id ? (r.mode === "data" ? dataLink(r.id, r.key) : (r.page || DEFAULT_PAGE).replace(/[?#].*$/, "") + "?p=" + r.id + "&k=" + r.key) : ""; };
 $("rcToggle").onclick = () => {
   const r = rcCfg();
   if (r.on) return rcSave({ on: false });
