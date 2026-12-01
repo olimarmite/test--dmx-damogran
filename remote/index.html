@@ -19,24 +19,19 @@
   .msg h1 { margin: 0; font-size: 14px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; }
   .msg p { margin: 0; font-size: 20px; }
   .msg small { color: var(--ink-2); font-size: 14px; }
-  .msg small.info { display: block; margin-top: 14px; font: 12px ui-monospace, monospace; word-break: break-all; }
   .msg.err p { color: var(--red); }
   .bar { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 5; padding: 12px 16px; border-radius: 8px; background: var(--surface); box-shadow: 0 4px 24px #000; font-size: 14px; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<div class="msg" id="msg"><h1>Damogran</h1><p id="msgText">Connexion à la régie…</p><small id="msgSub"></small><small id="msgInfo" class="info"></small></div>
+<div class="msg" id="msg"><h1>Damogran</h1><p id="msgText">Connexion à la régie…</p><small id="msgSub"></small></div>
 <div class="bar" id="bar" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-// diagnostic : salle (identifiant du PC sur le relais) et etat de chaque etape de la connexion
-const diag = { relay: "en attente", link: "—" };
-const diagText = () => (target ? `Salle ${target.p} · relais : ${diag.relay} · liaison : ${diag.link}` : "");
-const setDiag = (k, v) => { diag[k] = v; $("msgInfo").textContent = diagText(); if (!$("bar").hidden && $("bar").dataset.lost) $("bar").textContent = $("bar").dataset.lost + " " + diagText(); };
-const show = (text, sub = "", err = false) => { $("msgInfo").textContent = diagText(); $("msg").hidden = false; $("msg").classList.toggle("err", err); $("msgText").textContent = text; $("msgSub").textContent = sub; };
+const show = (text, sub = "", err = false) => { $("msg").hidden = false; $("msg").classList.toggle("err", err); $("msgText").textContent = text; $("msgSub").textContent = sub; };
 
 // le QR code donne ?p=<identifiant du PC>&k=<cle> (ou #p=...&k=..., ancien format : certains telephones retirent le #) ;
 // on le garde pour pouvoir recharger la page
@@ -45,6 +40,7 @@ const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(l
 if (!h.get("p") && q.get("p")) { h.set("p", q.get("p")); h.set("k", q.get("k") || ""); }
 if (h.get("p") && h.get("k")) {
   target = { p: h.get("p"), k: h.get("k") };
+  try { const t = q.get("t") || h.get("t"); if (t) { const j = JSON.parse(atob(t.replace(/-/g, "+").replace(/_/g, "/"))); if (Array.isArray(j.u) && j.u.every(u => /^turns?:/.test(u)) && j.n && j.c) target.t = j; } } catch (e) { }
   try { localStorage.setItem("damogran.remote", JSON.stringify(target)); } catch (e) { }
   history.replaceState(null, "", location.pathname);   // la cle ne reste pas dans la barre d'adresse
 } else {
@@ -78,7 +74,7 @@ function mount(html) {
 function lost(why) {
   for (const [, w] of waiting) { clearTimeout(w.t); w.ko(new Error("connexion perdue")); }
   waiting.clear();
-  if (mounted) { $("bar").hidden = false; $("bar").dataset.lost = "Connexion à la régie perdue, reconnexion… " + (why || ""); $("bar").textContent = $("bar").dataset.lost + " " + diagText(); }
+  if (mounted) { $("bar").hidden = false; $("bar").textContent = "Connexion à la régie perdue, reconnexion… " + (why || ""); }
   else show("Connexion à la régie…", why || "", false);
   setTimeout(connect, retryIn);
   retryIn = Math.min(retryIn * 2, 15000);
@@ -89,14 +85,11 @@ function connect() {
   if (peer.disconnected) { peer.reconnect(); return; }   // "open" relancera connect
   if (!peer.open) return;
   const c = conn = peer.connect(target.p, { reliable: true });
-  setDiag("link", "appel du PC…");
-  const watchIce = () => { const pc = c.peerConnection; if (!pc) return setTimeout(watchIce, 200); pc.addEventListener("iceconnectionstatechange", () => setDiag("link", "réseau " + pc.iceConnectionState)); setDiag("link", "réseau " + pc.iceConnectionState); };
-  watchIce();
   let done = false;
   const fail = why => { if (done || conn !== c) return; done = true; try { c.close(); } catch (e) { } lost(why); };
   const t = setTimeout(() => fail("(pas de réponse du PC)"), 15000);
   c._fail = why => { clearTimeout(t); fail(why); };
-  c.on("open", () => { setDiag("link", "canal ouvert, authentification…"); c.send({ t: "hello", k: target.k }); });
+  c.on("open", () => c.send({ t: "hello", k: target.k }));
   c.on("data", m => {
     if (!m || typeof m !== "object") return;
     if (m.t === "denied") {
@@ -106,7 +99,6 @@ function connect() {
       return;
     }
     if (m.t === "welcome") {
-      setDiag("link", "connecté");
       clearTimeout(t); c.ready = true; retryIn = 1000; $("bar").hidden = true;
       if (!mounted) mount(m.html);
       return;
@@ -123,11 +115,16 @@ function connect() {
 
 function start() {
   if (typeof Peer === "undefined") return show("Pas d'Internet sur ce téléphone ?", "Recharge la page quand le réseau revient.", true);
-  peer = new Peer(window.DAMO_PEER || {});
-  peer.on("open", () => { setDiag("relay", "connecté"); if (!conn || !conn.open) connect(); });
-  peer.on("disconnected", () => { setDiag("relay", "perdu"); if (!peer.destroyed) setTimeout(() => peer.disconnected && !peer.destroyed && peer.reconnect(), 2000); });
+  // serveur TURN eventuel, donne dans le lien (&t=) : s'ajoute aux serveurs par defaut de PeerJS
+  let opts = Object.assign({}, window.DAMO_PEER);
+  if (target.t) opts.config = { iceServers: [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"], username: "peerjs", credential: "peerjsp" },
+    { urls: target.t.u, username: target.t.n, credential: target.t.c }] };
+  peer = new Peer(opts);
+  peer.on("open", () => { if (!conn || !conn.open) connect(); });
+  peer.on("disconnected", () => { if (!peer.destroyed) setTimeout(() => peer.disconnected && !peer.destroyed && peer.reconnect(), 2000); });
   peer.on("error", e => {
-    if (e.type === "peer-unavailable") setDiag("link", "PC introuvable sur le relais"); else setDiag("relay", "erreur " + e.type);
     if (e.type === "peer-unavailable") {
       if (conn && conn._fail) conn._fail("(la régie n'est pas en ligne : Damogran est-il ouvert sur le PC, télécommande activée ?)");
       return;
