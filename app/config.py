@@ -7,6 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_PATH = os.path.join(ROOT, "config.json")
 STATE_PATH = os.path.join(ROOT, "state.json")
 WEB_DIR = os.path.join(ROOT, "web")
+REMOTE_DIR = os.path.join(ROOT, "remote")
 
 DEFAULT_CONFIG = {
     "target_ip": "2.255.255.255",
@@ -51,7 +52,9 @@ def clean_remote(r):
     page = str(r.get("page") or "").strip()[:300]
     if not re.match(r"^https?://[^\s\"'<>]+$", page):
         page = ""
-    return {"on": bool(r.get("on")), "id": tok(r.get("id")), "key": tok(r.get("key")), "page": page}
+    # mode "hosted" : page statique hebergee ; mode "data" : client autonome dans l'adresse (data:text/html,...)
+    return {"on": bool(r.get("on")), "id": tok(r.get("id")), "key": tok(r.get("key")), "page": page,
+            "mode": "data" if r.get("mode") == "data" else "hosted"}
 
 
 def parse_layout(layout):

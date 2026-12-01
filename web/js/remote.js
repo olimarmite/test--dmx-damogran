@@ -16,7 +16,7 @@ function loadScript([src, integrity]) {
     document.head.append(s);
   });
 }
-const RC_API = new Set(["/api/state", "/api/config", "/api/input", "/api/layout", "/api/midi", "/api/scene", "/api/discover"]);
+const RC_API = new Set(["/api/state", "/api/config", "/api/input", "/api/layout", "/api/midi", "/api/scene", "/api/discover"]);   // le telephone ne touche pas aux modeles, aux tests ni a l'Open Fixture Library
 const rcHost = !REMOTE && ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
 const rc = { id: "", peer: null, conns: new Set(), status: "", err: false, retry: null, qrUrl: null };
 const rcCfg = () => (config && config.remote) || {};
@@ -84,18 +84,24 @@ function rcAccept(c) {
 let rcQueue = Promise.resolve();
 function rcSave(patch) {
   return rcQueue = rcQueue.then(async () => {
-    const r = Object.assign({ on: false, id: "", key: "", page: "" }, rcCfg(), patch);
+    const r = Object.assign({ on: false, id: "", key: "", page: "", mode: "hosted" }, rcCfg(), patch);
     try { await api("/api/config", Object.assign({}, config, { remote: r })); await poll(); }
     catch (e) { rcSet("Erreur : " + e.message, true); }
   });
 }
 const rcPageUrl = () => $("rcPage").value.trim();
 $("rcPage").onchange = () => { if (rcPageUrl() !== (rcCfg().page || "")) rcSave({ page: rcPageUrl() }); };
+let miniHtml = null;   // client autonome : le meme fichier que la page hebergee, en version courte
+const dataLink = (id, key) => miniHtml ? "data:text/html;charset=utf-8," + encodeURI(miniHtml.replace(/\n/g, "")).replace(/#/g, "%23") + "#p=" + id + "&k=" + key : "";
+fetch("/remote/mini.html").then(r => r.ok ? r.text() : "").then(t => { miniHtml = t; if (config) renderPhone(); }).catch(() => { });
+for (const b of $("rcMode").querySelectorAll("button")) b.onclick = () => { if (rcCfg().mode !== b.dataset.mode) rcSave({ mode: b.dataset.mode }); };
+$("rcCopy").onclick = async () => { const u = rcUrl(); try { await navigator.clipboard.writeText(u); $("rcCopy").textContent = "Lien copié"; } catch (e) { $("rcCopy").textContent = "Copie impossible"; } setTimeout(() => { $("rcCopy").textContent = "Copier le lien"; }, 1800); };
+const rcUrl = () => { const r = rcCfg(); return r.on && r.id ? (r.mode === "data" ? dataLink(r.id, r.key) : r.page ? r.page.replace(/#.*$/, "") + "#p=" + r.id + "&k=" + r.key : "") : ""; };
 $("rcToggle").onclick = () => {
   const r = rcCfg();
   if (r.on) return rcSave({ on: false });
-  if (!/^https?:\/\/\S+$/.test(rcPageUrl())) { $("rcPage").focus(); return rcSet("Indique d'abord l'adresse de la page télécommande (voir le README).", true); }
-  rcSave({ on: true, page: rcPageUrl(), id: r.id || "damogran-" + rnd(20), key: r.key || rnd(24) });
+  if (r.mode !== "data" && !/^https?:\/\/\S+$/.test(rcPageUrl())) { $("rcPage").focus(); return rcSet("Indique d'abord l'adresse de la page télécommande (voir le README).", true); }
+  rcSave({ on: true, page: rcPageUrl() || r.page || "", id: r.id || "damogran-" + rnd(20), key: r.key || rnd(24) });
 };
 $("rcNew").onclick = () => {
   if (confirm("Les téléphones connectés seront déconnectés et l'ancien code ne marchera plus. Continuer ?"))
@@ -110,17 +116,20 @@ function renderPhone() {
   if (document.activeElement !== $("rcPage")) $("rcPage").value = r.page || "";
   $("rcToggle").textContent = r.on ? "Désactiver" : "Activer";
   $("rcNew").hidden = !r.on;
-  const url = r.on && r.page && r.id ? r.page.replace(/#.*$/, "") + "#p=" + r.id + "&k=" + r.key : "";
+  const url = rcUrl(), data = r.mode === "data";
+  for (const bt of $("rcMode").querySelectorAll("button")) bt.setAttribute("aria-pressed", String((bt.dataset.mode === "data") === data));
+  $("rcPageRow").hidden = data;
   $("rcStatus").textContent = !r.on ? (rc.err ? rc.status : "Désactivée.") : rc.status + (n ? ` · ${n} téléphone${n > 1 ? "s" : ""} connecté${n > 1 ? "s" : ""}` : "");
   $("rcStatus").style.color = rc.err ? "var(--red)" : "var(--ink)";
-  $("rcLinkRow").hidden = $("rcQr").hidden = !url;
-  $("rcLink").href = url; $("rcLink").textContent = url;
+  const fits = url.length <= 2900;   // limite d'un QR code (niveau L, version 40)
+  $("rcLinkRow").hidden = !url; $("rcQr").hidden = !url || !fits; $("rcLong").hidden = !url || fits;
+  $("rcLinkTxt").textContent = url.length > 70 ? url.slice(0, 60) + "…" : url;
   if (url !== rc.qrUrl) {
     rc.qrUrl = url; $("rcQr").innerHTML = "";
-    if (url) loadScript(CDN.qr).then(() => {
+    if (url && fits) loadScript(CDN.qr).then(() => {
       if (rc.qrUrl !== url) return;
-      const q = qrcode(0, "M"); q.addData(url); q.make();
-      $("rcQr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, alt: "QR code de la télécommande" });
+      const q = qrcode(0, data ? "L" : "M"); q.addData(url); q.make();
+      $("rcQr").innerHTML = q.createSvgTag({ cellSize: data ? 3 : 6, margin: 2, alt: "QR code de la télécommande" });
     }).catch(() => { rc.qrUrl = null; });
   }
 }

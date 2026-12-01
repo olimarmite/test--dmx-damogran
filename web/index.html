@@ -157,7 +157,6 @@
 
       <div class="pane" data-pane="console" hidden>
         <h3>Console &amp; MIDI</h3>
-        <p class="help">Choisis un fader sur le dessin, puis ce qu'il commande. Un fader n'agit que quand tu le bouges : l'écran garde la main le reste du temps. Blackout, GO et effets se déclenchent quand le fader passe la moitié.</p>
         <div class="sources" id="sources"></div>
         <div class="row" id="mqConn">
           <label class="switch"><input type="checkbox" id="inEnabled"> Écouter la console</label>
@@ -196,7 +195,6 @@
           <label>Images par seconde <input type="number" id="cfgFps" min="1" max="44"></label>
         </div>
         <div class="row"><span class="spacer"></span><button class="btn primary" id="saveNet" type="button">Enregistrer</button></div>
-        <p class="help">Un seul node : son IP. Plusieurs : le broadcast du réseau (<code>10.255.255.255</code> si le PC est en 10.x.x.x, <code>2.255.255.255</code> en 2.x.x.x).</p>
         <div class="panel" style="display:flex;flex-direction:column;gap:10px">
           <h2>Testeur de canal</h2>
           <div class="tester">
@@ -205,7 +203,6 @@
             <label class="lbl wide">Valeur <span class="row" style="flex-wrap:nowrap"><input type="range" id="rawVal" min="0" max="255" value="0"><span class="num" id="rawOut" style="width:32px">0</span></span></label>
             <button class="btn" id="rawStop" type="button">Arrêter</button>
           </div>
-          <p class="help">Pour trouver un projecteur à l'aveugle. S'ajoute par-dessus le reste, s'arrête quand on quitte les réglages.</p>
         </div>
       </div>
 
@@ -214,12 +211,16 @@
         <p class="help" id="rcOnPhone" hidden>Tu es sur la télécommande : elle s'active et se règle sur le PC de régie.</p>
         <p class="help" id="rcNotHere" hidden>La télécommande s'active depuis le PC de régie, dans Damogran ouvert à l'adresse <code>127.0.0.1</code>.</p>
         <div id="rcBox" style="display:flex;flex-direction:column;gap:var(--s-4)">
-          <p class="help" style="margin:0">Pilote depuis ton téléphone, même en 4G/5G : active, puis scanne le code. Ce PC doit avoir Internet, et cette page doit rester ouverte (en arrière-plan, ça va).</p>
-          <div class="form"><label>Adresse de la page télécommande <input type="url" id="rcPage" placeholder="https://damogran.pages.dev/" spellcheck="false"></label></div>
+          <div class="tabs" role="group" aria-label="Comment le téléphone trouve l'interface" id="rcMode">
+            <button type="button" data-mode="hosted" aria-pressed="true">Page hébergée</button>
+            <button type="button" data-mode="data" aria-pressed="false">Lien autonome</button>
+          </div>
+          <div class="form" id="rcPageRow"><label>Adresse de la page télécommande <input type="url" id="rcPage" placeholder="https://damogran.pages.dev/" spellcheck="false"></label></div>
           <div class="row"><button class="btn primary" id="rcToggle" type="button">Activer</button><button class="btn" id="rcNew" type="button" hidden>Nouveau code</button></div>
           <p class="help" role="status" id="rcStatus" style="margin:0;color:var(--ink)"></p>
           <div class="qr" id="rcQr" hidden></div>
-          <p class="help" id="rcLinkRow" hidden style="margin:0">Ou ouvre ce lien sur le téléphone : <a id="rcLink" target="_blank" rel="noopener"></a></p>
+          <p class="help" id="rcLong" hidden style="margin:0">Lien trop long pour un QR code : copie-le et envoie-le au téléphone.</p>
+          <div class="row" id="rcLinkRow" hidden><button class="btn" id="rcCopy" type="button">Copier le lien</button><span class="hint ell" id="rcLinkTxt" style="max-width:420px"></span></div>
           <p class="help" style="margin:0">Le code donne la main sur la lumière : ne le montre qu'aux gens de confiance. « Nouveau code » déconnecte les téléphones et rend l'ancien inutilisable.</p>
         </div>
       </div>
@@ -227,7 +228,7 @@
       <div class="pane" data-pane="keys" hidden>
         <h3>Clavier</h3>
         <label class="switch"><input type="checkbox" id="keysOn"> Raccourcis clavier</label>
-        <p class="help">Espace : GO · 1 à 9 : rappeler une ambiance · B : blackout · Échap : tout décocher. À couper si tu pilotes avec la saisie vocale ou si quelqu'un tape à côté. Réglage propre à ce navigateur.</p>
+        <ul class="keys"><li><kbd>Espace</kbd> Ambiance suivante (GO)</li><li><kbd>1</kbd>–<kbd>9</kbd> Rappeler une ambiance</li><li><kbd>B</kbd> Blackout</li><li><kbd>Échap</kbd> Tout décocher</li></ul>
       </div>
     </div>
   </section>

@@ -18,16 +18,22 @@ Rien à installer.
 **Linux (et macOS)** : `./Lancer.sh` (utilise uv s'il est installé, sinon `python3` 3.8+). Rien d'autre à installer.
 Sous Linux, le port Art-Net 6454 n'a pas besoin de droits admin ; si un pare-feu est actif, autoriser l'UDP 6454 et le port web (8080).
 
-## Découverte automatique
+## Projecteurs, modèles et groupes (Réglages)
 
-Dans **Réglages > Découverte automatique** (MagicQ fermé) :
-
-- **Nodes Art-Net** (ArtPoll) : IP, nom et univers de sortie de chaque node. Un clic remplit l'IP de destination
-  (l'IP du node, ou le broadcast s'il y a plusieurs nodes).
-- **Projecteurs** (RDM via Art-Net) : adresse DMX, modèle, mode et ordre des canaux, puis **Ajouter** / **Tout ajouter**.
-  Ne marche que si le node *et* les projecteurs gèrent le RDM. Un ordre de canaux marqué « à vérifier » a été deviné
-  d'après le nombre de canaux, parce que le projecteur ne le décrit pas lui-même : contrôle-le avec **Identifier**.
-- Si rien ne répond en RDM : saisie manuelle à partir du Patch de MagicQ (ci-dessous).
+- **Projecteurs** : la liste (nom, univers, adresse), le plan de la scène et la fiche du projecteur choisi.
+  Coche un ou plusieurs projecteurs (cases, groupes, ou Maj + clic sur le plan) : la fiche change leur groupe, leur modèle,
+  leur univers, leur première adresse. Sur le plan, on **glisse** les spots (grille de 40, guides d'alignement).
+  **Tester** envoie des valeurs aux canaux de la sélection (le test s'arrête tout seul), **Identifier** fait clignoter,
+  **Réassigner les adresses** renumérote seulement la sélection (ordre au choix, aperçu avant/après, « prochaine adresse
+  libre »). Un bandeau d'alerte signale les projecteurs dont les canaux se chevauchent, avec **Corriger**.
+  Rien n'est envoyé au moteur avant **Enregistrer**.
+- **Ajouter** : un modèle du show, ou **Sur le réseau** : nodes Art-Net (ArtPoll) et projecteurs RDM (adresse, mode, ordre
+  des canaux ; un ordre « deviné » est à vérifier avec Identifier). MagicQ doit être fermé pendant la recherche.
+- **Modèles** : un modèle = les canaux d'un type de projecteur (D dimmer, R G B, L lime, W blanc, A ambre, U UV, – vide).
+  Les cartes se glissent pour changer l'ordre, un clic change le type, **+ Canal** en ajoute. Tous les projecteurs d'un
+  modèle changent avec lui. **Nouveau modèle** : depuis l'**Open Fixture Library** (le PC de régie interroge
+  open-fixture-library.org, il faut Internet), de zéro, ou en copiant un modèle.
+- Les groupes servent à cocher d'un clic (barre au-dessus des spots et du plan).
 
 ## Avant de couper MagicQ, relever dans MagicQ
 
@@ -36,7 +42,7 @@ Dans **Réglages > Découverte automatique** (MagicQ fermé) :
 - La carte réseau du PC (`ipconfig`) : souvent 2.x.x.x ou 10.x.x.x en Art-Net.
 
 Puis dans Damogran → **Réglages** : IP de destination, carte réseau, et la liste des projecteurs.
-Le bouton **Identifier** fait clignoter un spot ; le **testeur de canal** permet de chercher un spot à l'aveugle.
+**Identifier** fait clignoter un spot, **Tester** envoie des valeurs à ses canaux ; le **testeur de canal** (Réseau Art-Net) cherche un spot à l'aveugle.
 
 ## Utilisation
 
@@ -45,13 +51,12 @@ Pensé pour quelqu'un qui n'y connaît rien en lumière : on coche des spots, pu
 - **Spots** : une carte par spot, avec sa vraie couleur en grand, son état en mots (« blanc chaud, 80 % ») et ses petits
   faders (luminosité, rouge, vert, bleu, lime). Les faders d'une carte ne règlent que ce spot.
   Toucher le haut de la carte le **coche** (bandeau ambre et coche) ; la barre « N spots cochés » dit toujours qui est coché.
-- **Pour les spots cochés** (panneau à droite, ou bouton « Régler ↓ » sur téléphone) : 8 couleurs, 3 blancs
-  (**chaud / neutre / froid**), la luminosité. Repliés en dessous : « Affiner le blanc » (de 2700 à 6500 K, et la
-  correction si la peau paraît trop verte ou trop rose) et les canaux un par un pour les experts.
-  « Faire clignoter » repère les spots dans la salle. Un seul bouton « Tout cocher / Tout décocher ».
-  Sans spot coché, le panneau est grisé et explique quoi faire.
-- **Plan de scène** : les mêmes spots, placés comme dans la salle (lointain en haut, public en bas, jardin à gauche,
-  cour à droite). « Disposer les spots » : touche un spot puis sa case (ou flèches) ; la grille se règle en colonnes et rangs.
+- **Pour les spots cochés** (panneau à droite, ou bouton « Régler ↓ » sur téléphone) : la luminosité, puis trois sections
+  qu'on peut plier (l'état est gardé) : **Couleur** (carré saturation / luminosité, curseur de teinte, code hexadécimal,
+  couleurs de base et récentes), **Blanc** (chaud / neutre / froid, de 2700 à 6500 K, correction vert / rose) et **Faders**
+  (canaux un par un). « Faire clignoter » repère les spots dans la salle. Sans spot coché, le panneau est grisé.
+- **Plan de scène** : les mêmes spots, à leur place dans la salle (lointain en haut, public en bas, jardin à gauche,
+  cour à droite). Leur place se règle dans Réglages > Projecteurs. Les groupes cochent plusieurs spots d'un clic.
 - **Bande régie** (en haut, toujours visible sur ordinateur) : tout ce qui sert pendant le spectacle. « En scène » dit ce
   qui est allumé ; **GO** lance l'ambiance suivante (barre d'espace) ; « + Enregistrer l'ambiance » garde la lumière telle
   quelle ; **Lumière générale**, **Blackout**, la durée de transition et les effets sont juste à côté.
@@ -94,8 +99,13 @@ Le téléphone pilote Damogran en direct (pair à pair, WebRTC), sans être sur 
   (par ex. `damogran-salle`), glisser le dossier `remote`, *Deploy*. L'adresse est du type `https://damogran-salle.pages.dev/`.
 - Ou n'importe quel hébergement statique (Netlify Drop : glisser le dossier `remote` sur https://app.netlify.com/drop).
 
-**Au spectacle :** dans Damogran sur le PC, *Réglages > Téléphone* : coller l'adresse de la page, *Activer*, scanner le
-QR code. Le téléphone ouvre directement la page **Ambiances**. Le code reste le même d'une fois sur l'autre
+**Sans hébergement : « Lien autonome ».** Dans *Réglages > Téléphone*, choisir *Lien autonome* : le petit client
+(`remote/mini.html`) est dans le lien lui-même (`data:text/html,…#p=…&k=…`), rien à mettre en ligne. Le lien est affiché
+en QR code s'il est assez court, sinon *Copier le lien* et l'envoyer au téléphone (à coller dans la barre d'adresse du
+navigateur : certains navigateurs mobiles refusent d'ouvrir une adresse `data:`).
+
+**Au spectacle :** dans Damogran sur le PC, *Réglages > Téléphone* : coller l'adresse de la page (mode hébergé), *Activer*,
+scanner le QR code. Le téléphone ouvre directement la page **Ambiances**. Le code reste le même d'une fois sur l'autre
 (le téléphone le garde : pas besoin de rescanner) ; *Nouveau code* déconnecte les téléphones et invalide l'ancien.
 
 À savoir :
@@ -127,14 +137,16 @@ MagicQ et Damogran tournent alors sur le même PC : c'est à tester avant un spe
 
 ```
 damogran.py          point d'entrée (lance le serveur)
-app/config.py        config.json / state.json, valeurs par défaut
+app/config.py        config.json / state.json, valeurs par défaut, modèles, groupes et positions (migration)
 app/colors.py        couleurs des LED, blancs calculés avec le lime
 app/effects.py       Chase, C'est la fête, Applaudissements
 app/artnet.py        paquets Art-Net et RDM
 app/discovery.py     découverte des nodes (ArtPoll) et des projecteurs (RDM)
+app/ofl.py           Open Fixture Library : recherche d'un modèle et de ses modes
 app/engine.py        état du plateau, sortie Art-Net, console / MIDI, ambiances et fondus
 app/web.py           serveur web et API JSON
 web/index.html       la page (le serveur y recopie style.css et js/*.js : une seule page servie)
-web/js/              un fichier par partie de l'écran (régie, spots, plan, réglages, console, télécommande…)
+web/js/              un fichier par partie de l'écran (régie, spots, plan, projecteurs, modèles, console, télécommande…)
 remote/index.html    page télécommande à héberger (Cloudflare Pages ou équivalent)
+remote/mini.html     le même client en version courte, pour le « lien autonome » (data:)
 ```

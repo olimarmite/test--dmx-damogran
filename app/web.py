@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
 from . import ofl
-from .config import WEB_DIR
+from .config import REMOTE_DIR, WEB_DIR
 
 
 def build_page():
@@ -45,6 +45,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, ofl.fixture(q["key"][0]) if "key" in q else {"results": ofl.search((q.get("q") or [""])[0])})
             except ofl.OflError as e:
                 self._send(502, {"error": str(e)})
+            return
+        if url.path == "/remote/mini.html":   # client autonome de la telecommande (voir remote.js : lien data:)
+            with open(os.path.join(REMOTE_DIR, "mini.html"), "rb") as f:
+                self._send(200, f.read(), "text/html; charset=utf-8")
             return
         if self.path in ("/", "/index.html"):
             self._send(200, build_page(), "text/html; charset=utf-8")
