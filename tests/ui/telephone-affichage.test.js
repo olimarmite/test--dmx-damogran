@@ -26,6 +26,7 @@ const { sleep, ok } = T;
     const got = await rp.evaluate(() => JSON.parse(localStorage.getItem('damogran.remote') || 'null'));
     ok(got && got.p === 'damogran-abc' && got.k === 'cle123', 'telecommande hebergee : lien en ' + nom + ' lu');
     ok(!/[?#]/.test(await rp.evaluate(() => location.href.replace(/^file:/, ''))), 'telecommande hebergee : cle retiree de la barre d\'adresse (' + nom + ')');
+    if (nom === 'query') { const info = await rp.evaluate(() => document.getElementById('msgInfo').textContent); ok(/Salle damogran-abc/.test(info) && /relais :/.test(info) && /liaison :/.test(info), 'message de connexion : salle + statut (' + info + ')'); }
     await rp.close();
   }
   ok(errs.length === 0, 'aucune erreur JS ' + errs.join('|'));
