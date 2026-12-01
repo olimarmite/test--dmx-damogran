@@ -152,6 +152,23 @@ Python portable pour un PC sans Internet : `python-3.12.7-embed-amd64.zip` de py
 (SHA-256 `0d57bb6cb078b74d23dbfe91f77d6780d45bed328911609f1f7ee2ba1606bf44`), extrait dans un dossier `python\`.
 Le service de recherche de l'Open Fixture Library (`/api/v1/get-search-results`) n'a pas de version figeable de notre côté.
 
+## Développement
+
+Pas de compilation, pas d'étape de build : l'application est du Python standard et des scripts classiques servis tels quels
+(le serveur assemble la page, voir « Structure du code »). Pour modifier : éditer, relancer `./Lancer.sh`, recharger la page.
+
+Les tests (outils de développement seulement : l'application n'en a pas besoin) :
+
+```
+./tests/run.sh unit                     Python seul (bibliothèque standard) : config, migration, Open Fixture Library, lumière envoyée
+NODE_PATH=$(npm root -g) ./tests/run.sh  tout, avec les tests d'interface (Node.js + Playwright, Chromium)
+```
+- `tests/test_*.py` : tests unitaires (`unittest`).
+- `tests/artnet_golden.py` : rejoue des actions fixes et compare les paquets Art-Net à `tests/golden/artnet.json`.
+  La lumière envoyée ne doit pas changer par accident. Pour la refaire exprès : `--generate DOSSIER`.
+- `tests/ui/*.test.js` : le vrai logiciel, un navigateur piloté par script, de faux projecteurs. `harness.js` est le banc d'essai commun.
+  Deux tests (`telephone-lien-autonome`, nouveau modèle depuis l'Open Fixture Library) utilisent Internet.
+
 ## Structure du code
 
 ```
