@@ -38,6 +38,18 @@ const { sleep, ok } = T;
     }
     ok(perrs.length === 0, 'aucune erreur JS cote telephone ' + perrs.join('|'));
   }
+  // meme chose avec la page hebergee (remote/index.html, lien ?p=&k=) : la page de GitHub Pages
+  if (/Prête|connecté/.test(st)) {
+    const r = await pg.evaluate(() => config.remote);
+    const hp = await ctx.newPage(); const herrs = []; hp.on('pageerror', e => herrs.push(e.message));
+    await hp.setViewportSize({ width: 390, height: 844 });
+    await hp.goto('file://' + require('path').join(H.ROOT, 'remote', 'index.html') + '?p=' + r.id + '&k=' + r.key);
+    await hp.waitForFunction(() => document.getElementById('msg').hidden, null, { timeout: 30000 }).catch(() => { });
+    const info = await hp.evaluate(() => document.getElementById('msgInfo').textContent);
+    console.log('page hebergee :', info);
+    ok(/liaison : connecté/.test(info) && await hp.evaluate(() => document.getElementById('msg').hidden), 'page hebergee : connectee au PC et interface montee');
+    ok(herrs.length === 0, 'page hebergee : aucune erreur JS ' + herrs.join('|'));
+  }
   ok(errs.length === 0, 'aucune erreur JS cote PC ' + errs.join(' | '));
   await b.close(); await T.finish();
 })().catch(e => T.fail(e));
