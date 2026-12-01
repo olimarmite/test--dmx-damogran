@@ -1,0 +1,45 @@
+    <!-- reglage des spots coches : par ordre d'usage -->
+    <aside class="side">
+      <section class="tools" id="tools" aria-labelledby="toolsTitle">
+        <div class="thead">
+          <span class="prev" id="toolsPrev" aria-hidden="true"></span>
+          <div><span class="eyebrow">Spots cochés</span><div class="title" id="toolsTitle"></div><div class="names" id="toolsWho"></div></div>
+        </div>
+        <p class="why" id="toolsWhy">Coche un ou plusieurs spots : leur couleur et leur luminosité se règlent ici.</p>
+        <div class="body">
+          <label class="lumrow" for="selDim"><span class="row2"><span class="label">Luminosité</span><span class="num" id="selDimOut"></span></span>
+            <input type="range" id="selDim" min="0" max="255"></label>
+
+          <details class="sec" data-sec="color" open>
+            <summary>Couleur<span class="sum" id="colSum"></span></summary>
+            <div class="inner">
+              <div class="sq" id="sq" role="slider" tabindex="0" aria-label="Couleur : saturation (gauche à droite) et luminosité (bas en haut)"><i id="sqMark"></i></div>
+              <input type="range" id="hue" min="0" max="360" aria-label="Teinte">
+              <div class="hexrow">
+                <label class="lbl">Hex<input type="text" id="hex" spellcheck="false" maxlength="7" autocomplete="off"></label>
+                <div class="sws" id="swatches" role="group" aria-label="Couleurs de base"></div>
+              </div>
+              <div class="recent" id="recent" hidden><span class="hint">Récentes</span></div>
+            </div>
+          </details>
+
+          <details class="sec" data-sec="white" open>
+            <summary>Blanc<span class="sum" id="kOut"></span></summary>
+            <div class="inner">
+              <div class="quick" id="quickWhites"></div>
+              <div class="temp" id="temp" role="slider" tabindex="0" aria-label="Température du blanc, de chaud à froid" aria-valuemin="2700" aria-valuemax="6500"><span class="mark" id="tempMark"></span></div>
+              <span class="scale"><span>Chaud</span><span>Froid</span></span>
+              <label for="tint" class="row2"><span class="label">Peau trop verte ou trop rose</span><span id="tintOut" class="hint" style="color:var(--ink)"></span></label>
+              <input type="range" id="tint" min="-100" max="100" value="0">
+              <span class="scale"><span>Plus vert</span><span>Plus rose</span></span>
+            </div>
+          </details>
+
+          <details class="sec" data-sec="fad" open>
+            <summary>Faders</summary>
+            <div class="inner"><div class="faders" id="selRaw"></div></div>
+          </details>
+          <button class="btn" type="button" id="identify">Faire clignoter pour les repérer</button>
+        </div>
+      </section>
+    </aside>

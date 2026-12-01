@@ -1,0 +1,5 @@
+  /* ---- plan : spots places librement (leur place se regle dans Reglages) ---- */
+  .plan { border: 1px solid var(--line-2); }
+  .grid { height: auto; aspect-ratio: 16 / 9; border-radius: 8px; background-image: radial-gradient(#3f3f46 1.5px, transparent 1.5px); background-size: 6.25% 11.11%; overflow: hidden; }
+  .spot .disc { width: 56px; height: 56px; }
+

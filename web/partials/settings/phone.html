@@ -1,0 +1,19 @@
+      <div class="pane" data-pane="phone" hidden>
+        <h3>Télécommande téléphone</h3>
+        <p class="help" id="rcOnPhone" hidden>Tu es sur la télécommande : elle s'active et se règle sur le PC de régie.</p>
+        <p class="help" id="rcNotHere" hidden>La télécommande s'active depuis le PC de régie, dans Damogran ouvert à l'adresse <code>127.0.0.1</code>.</p>
+        <div id="rcBox" style="display:flex;flex-direction:column;gap:var(--s-4)">
+          <div class="tabs" role="group" aria-label="Comment le téléphone trouve l'interface" id="rcMode">
+            <button type="button" data-mode="hosted" aria-pressed="true">Page hébergée</button>
+            <button type="button" data-mode="data" aria-pressed="false">Lien autonome</button>
+          </div>
+          <div class="form" id="rcPageRow"><label>Adresse de la page télécommande <input type="url" id="rcPage" placeholder="https://damogran.pages.dev/" spellcheck="false"></label></div>
+          <div class="row"><button class="btn primary" id="rcToggle" type="button">Activer</button><button class="btn" id="rcNew" type="button" hidden>Nouveau code</button></div>
+          <p class="help" role="status" id="rcStatus" style="margin:0;color:var(--ink)"></p>
+          <div class="qr" id="rcQr" hidden></div>
+          <p class="help" id="rcLong" hidden style="margin:0">Lien trop long pour un QR code : copie-le et envoie-le au téléphone.</p>
+          <div class="row" id="rcLinkRow" hidden><button class="btn" id="rcCopy" type="button">Copier le lien</button><span class="hint ell" id="rcLinkTxt" style="max-width:420px"></span></div>
+          <p class="help" style="margin:0">Le code donne la main sur la lumière : ne le montre qu'aux gens de confiance. « Nouveau code » déconnecte les téléphones et rend l'ancien inutilisable.</p>
+        </div>
+      </div>
+

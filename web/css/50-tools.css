@@ -1,0 +1,27 @@
+  /* ---- panneau de reglage des spots coches ---- */
+  .tools { background: var(--surface); border-radius: var(--r-card); padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-5); }
+  .tools .title { font: 600 var(--t-xl)/1.15 var(--legend); }
+  .tools .names { font-size: var(--t-sm); color: var(--ink-2); }
+  .tools.off .body { display: none; }
+  .tools .why { margin: 0; color: var(--ink-2); line-height: 1.5; }
+  .tools .body { display: flex; flex-direction: column; gap: var(--s-5); }
+  .group { display: flex; flex-direction: column; gap: var(--s-2); }
+  .row2 { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-2); }
+  .sws { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3) var(--s-1); }
+  .sw { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; padding: 0; cursor: pointer; color: var(--ink-2); font-size: var(--t-xs); }
+  .sw i { width: 44px; height: 44px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 2px rgba(237,231,220,.18); }
+  .sw:hover i { box-shadow: inset 0 0 0 2px var(--ink); }
+  .quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+  .quick button { min-height: 52px; border-radius: 6px; border: 0; cursor: pointer; color: var(--amber-ink); font: 600 var(--t-md)/1.1 var(--legend); }
+  .quick button small { font: var(--t-xs)/1 var(--text); opacity: .75; }
+  .temp { position: relative; height: 40px; border-radius: 6px; cursor: ew-resize; touch-action: none; }
+  .temp .mark { position: absolute; top: -4px; bottom: -4px; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--ground); box-shadow: 0 0 0 2px var(--ink); pointer-events: none; }
+  .scale { display: flex; justify-content: space-between; font-size: var(--t-xs); color: var(--ink-3); }
+  details.more { border-top: 1px solid var(--line); padding-top: var(--s-3); }
+  details.more + details.more { border-top: 0; padding-top: 0; }
+  details.more summary { cursor: pointer; font-size: var(--t-sm); color: var(--ink-2); min-height: 40px; display: flex; align-items: center; }
+  details.more summary:hover { color: var(--ink); }
+  details.more[open] summary { color: var(--ink); }
+  details.more .inner { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-2) 0 var(--s-3); }
+  details.more .faders { margin-top: var(--s-2); }
+

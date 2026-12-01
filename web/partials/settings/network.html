@@ -1,0 +1,20 @@
+      <div class="pane" data-pane="network" hidden>
+        <h3>Réseau Art-Net</h3>
+        <div class="form">
+          <label>Envoyer à (IP ou broadcast) <input type="text" id="cfgTarget" placeholder="10.255.255.255"></label>
+          <label>Carte réseau de ce PC <select id="cfgBind"></select></label>
+          <label>Port <input type="number" id="cfgPort" min="1" max="65535"></label>
+          <label>Images par seconde <input type="number" id="cfgFps" min="1" max="44"></label>
+        </div>
+        <div class="row"><span class="spacer"></span><button class="btn primary" id="saveNet" type="button">Enregistrer</button></div>
+        <div class="panel" style="display:flex;flex-direction:column;gap:10px">
+          <h2>Testeur de canal</h2>
+          <div class="tester">
+            <label class="lbl">Univers <input type="number" id="rawUni" min="0" value="0"></label>
+            <label class="lbl">Canal <input type="number" id="rawAddr" min="1" max="512" value="1"></label>
+            <label class="lbl wide">Valeur <span class="row" style="flex-wrap:nowrap"><input type="range" id="rawVal" min="0" max="255" value="0"><span class="num" id="rawOut" style="width:32px">0</span></span></label>
+            <button class="btn" id="rawStop" type="button">Arrêter</button>
+          </div>
+        </div>
+      </div>
+

@@ -1,0 +1,60 @@
+  @media (max-width: 1100px) {
+    .band-in { grid-template-columns: minmax(0, 1fr); }
+    .safety { justify-content: space-between; }
+    .gm { flex: 1; width: auto; grid-template-columns: minmax(0, 1fr) 64px; }
+    .work { grid-template-columns: minmax(0, 1fr); }
+    .side { position: static; }
+  }
+  @media (max-width: 760px) {
+    .band { position: static; }
+    nav.views a.m-only { display: inline-flex; }
+    .d-only { display: none; }
+    #settingsLink { padding-left: var(--s-2); padding-right: var(--s-2); }
+    body:not([data-view="ambiances"]) .band { display: none; }       /* telephone : la regie a sa page */
+    body[data-view="ambiances"] #main { display: none; }
+    body[data-view="ambiances"] .band { box-shadow: none; background: transparent; }
+    body[data-view="ambiances"] .go { min-height: 96px; }
+    body[data-view="ambiances"] .go b { font-size: var(--t-2xl); }
+    body[data-view="ambiances"] .cues { flex-direction: column; }
+    body[data-view="ambiances"] .cue-strip { flex-direction: column; overflow: visible; }
+    body[data-view="ambiances"] .cue-strip.more-right { -webkit-mask-image: none; mask-image: none; }
+    body[data-view="ambiances"] .tile { width: 100%; }
+    body[data-view="ambiances"] .tile .pick { min-height: 64px; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--s-3); }
+    body[data-view="ambiances"] .tile .top { width: auto; flex: none; min-width: 20px; }
+    body[data-view="ambiances"] .tile .nm { flex: 1; order: 1; font-size: var(--t-md); }
+    body[data-view="ambiances"] .tile .mini { order: 2; }
+    body[data-view="ambiances"] .tile .top { order: 3; }
+    body[data-view="ambiances"] .cues > .tile.add { width: 100%; margin: 0; }
+    body[data-view="ambiances"] .cues > .tile.add button { min-height: 56px; }
+    .show { flex-wrap: wrap; }
+    .go { width: 100%; min-height: 64px; order: 2; }
+    .now { max-width: none; order: 1; }
+    .cues { order: 3; flex-basis: 100%; }
+    .band-sub .grp { flex: 1 1 140px; min-width: 0; }
+    .band-sub .pick-sel { flex: 1; min-width: 0; min-height: 44px; }
+    #fxSpeedRow { flex-basis: 100%; }
+    .band-sub input[type=range] { flex: 1; width: auto; }
+    .status .chip > span:not(.dot) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .status .chip { min-height: 44px; min-width: 44px; justify-content: center; }
+    .status .chip.net { min-width: 0; }
+    .status { flex-wrap: nowrap; gap: 0; }
+    nav.views a { white-space: nowrap; }
+    header { flex-wrap: nowrap; gap: var(--s-2); }
+    header h1 { display: none; }                       /* l'onglet dit deja ou l'on est */
+    nav.views a { padding: 0 var(--s-2); }
+    .status .dot { width: 10px; height: 10px; }
+    .band-sub { gap: var(--s-2) var(--s-3); }
+    .band-sub > .spacer, #goKey { display: none !important; }
+    input[type=range] { height: 44px; }
+    .tile .edit { width: 44px; }
+    .cues > .tile.add { width: 96px; }
+    .card .minis .chans { display: none; }
+    .selbar-m { position: sticky; top: 0; z-index: 15; background: var(--ground); padding: var(--s-2) 0; box-shadow: 0 8px 12px -8px #000; }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
+    .settings { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+    .subnav { flex-direction: row; flex-wrap: wrap; }
+    .tester { grid-template-columns: 1fr 1fr; }
+    .tester .wide { grid-column: 1 / -1; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+

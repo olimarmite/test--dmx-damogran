@@ -1,0 +1,31 @@
+      <div class="pane" data-pane="console" hidden>
+        <h3>Console &amp; MIDI</h3>
+        <div class="sources" id="sources"></div>
+        <div class="row" id="mqConn">
+          <label class="switch"><input type="checkbox" id="inEnabled"> Écouter la console</label>
+          <label class="row" style="gap:6px"><span class="hint">Univers Art-Net de la console</span><input type="number" id="inUniverse" min="0" max="32767" style="width:84px"></label>
+          <span class="hint" id="inStatus"></span>
+        </div>
+        <div class="warn" id="inConflict" hidden>Cet univers est aussi celui des projecteurs : choisis-en un autre (par exemple 1), sinon Damogran s'écouterait lui-même.</div>
+        <div class="desk-wrap">
+          <div class="desk">
+            <div class="head"><h2 id="deskName"></h2><span class="spacer"></span><button class="btn" id="learnBtn" type="button" aria-pressed="false">Apprendre un fader</button></div>
+            <div class="board"><div class="strips" id="strips"></div></div>
+            <p class="help" id="learnHint" role="status"></p>
+          </div>
+          <div class="panel assign" aria-labelledby="assignTitle">
+            <div><h2 id="assignTitle" class="big-title"></h2><span class="hint" id="assignNow"></span></div>
+            <div id="assignGroups" style="display:flex;flex-direction:column;gap:14px"></div>
+          </div>
+        </div>
+        <details class="panel">
+          <summary class="legend" style="cursor:pointer;min-height:32px;display:flex;align-items:center">Préparer MagicQ (une seule fois)</summary>
+          <ol class="steps" style="margin-top:12px">
+            <li><code>Setup › DMX I/O</code> : univers 1 (les projecteurs) sur <b>None</b>, pour que MagicQ ne se batte pas avec Damogran. Univers 2 en <b>Art-Net</b>, univers Art-Net 1, en broadcast.</li>
+            <li><code>Patch</code> : ajoute 10 <b>Generic Dimmer</b> sur l'univers 2, adresses 1 à 10.</li>
+            <li>Pour chaque fader <i>n</i> de la Mini Connect : sélectionne le dimmer <i>n</i>, mets-le à 100 %, <code>Record</code>, puis le bouton <b>S</b> du fader <i>n</i>. <code>Clear</code>.</li>
+            <li>Laisse MagicQ ouvert avec la Mini Connect branchée, et lance Damogran à côté.</li>
+          </ol>
+        </details>
+      </div>
+

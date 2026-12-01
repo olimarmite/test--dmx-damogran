@@ -1,0 +1,22 @@
+  <!-- ===================== REGLAGES ===================== -->
+  <section id="view-reglages" aria-label="Réglages" hidden>
+    <div class="settings">
+      <nav class="subnav" aria-label="Réglages" id="subnav">
+        <button type="button" data-pane="fixtures">Projecteurs</button>
+        <button type="button" data-pane="models">Modèles</button>
+        <button type="button" data-pane="console">Console &amp; MIDI</button>
+        <button type="button" data-pane="network">Réseau Art-Net</button>
+        <button type="button" data-pane="phone">Téléphone</button>
+        <button type="button" data-pane="keys">Clavier</button>
+        <a class="btn quiet" href="#spots" style="margin-top:12px">← Retour aux spots</a>
+      </nav>
+
+      <div class="pane" data-pane="fixtures" id="fxPane"></div>
+      <div class="pane" data-pane="models" id="mdPane" hidden></div>
+
+<!-- include partials/settings/console.html -->
+<!-- include partials/settings/network.html -->
+<!-- include partials/settings/phone.html -->
+<!-- include partials/settings/keys.html -->
+    </div>
+  </section>

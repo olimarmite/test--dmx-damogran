@@ -5,242 +5,44 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>Damogran</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="css/00-base.css">
+<link rel="stylesheet" href="css/10-buttons.css">
+<link rel="stylesheet" href="css/20-header.css">
+<link rel="stylesheet" href="css/30-band.css">
+<link rel="stylesheet" href="css/40-work-cards.css">
+<link rel="stylesheet" href="css/41-faders.css">
+<link rel="stylesheet" href="css/50-tools.css">
+<link rel="stylesheet" href="css/60-plan.css">
+<link rel="stylesheet" href="css/70-settings.css">
+<link rel="stylesheet" href="css/80-responsive.css">
+<link rel="stylesheet" href="css/90-tools-sections.css">
+<link rel="stylesheet" href="css/91-groups.css">
+<link rel="stylesheet" href="css/92-plan-free.css">
+<link rel="stylesheet" href="css/93-fixtures.css">
+<link rel="stylesheet" href="css/94-dialogs.css">
+<link rel="stylesheet" href="css/95-models.css">
+<link rel="stylesheet" href="css/96-responsive-settings.css">
 </head>
 <body>
 <a class="skip" href="#main">Aller au contenu</a>
-<header>
-  <h1>Damogran</h1>
-  <nav class="views" aria-label="Écrans">
-    <a href="#ambiances" data-view="ambiances" class="m-only">Ambiances</a>
-    <a href="#spots" data-view="spots">Spots</a>
-    <a href="#plan" data-view="plan">Plan<span class="d-only">&nbsp;de scène</span></a>
-  </nav>
-  <span class="spacer"></span>
-  <div class="status">
-    <span class="chip net" role="status"><span class="dot" id="dot"></span><span id="statusText">connexion…</span></span>
-    <a class="chip" href="#reglages/console"><span class="dot" id="consoleDot"></span><span id="consoleText">Console</span></a>
-    <a class="chip" href="#reglages/phone" id="rcChip" hidden><span class="dot ok"></span><span id="rcChipText">Téléphone</span></a>
-  </div>
-  <a class="btn text" href="#reglages" id="settingsLink">Réglages</a>
-</header>
+<!-- include partials/header.html -->
 
-<!-- bande regie : ce qui sert pendant le spectacle, toujours sous la main -->
-<section class="band" id="band" aria-label="Régie">
-  <div class="band-in">
-    <div class="show">
-      <div class="now">
-        <span class="eyebrow">En scène</span>
-        <span class="name" id="liveName" role="status"></span>
-        <span class="flags"><span id="liveModified" hidden>modifiée à la main</span><span class="fx" id="liveEffect" hidden></span></span>
-      </div>
-      <button class="go" id="goBtn" type="button"><b>GO</b><span id="goLabel"></span></button>
-      <div class="cues" id="cues" aria-label="Ambiances enregistrées">
-        <div class="cue-strip" id="sceneList"></div>
-        <div class="tile add"><button type="button" id="sceneNew">+ Enregistrer l'ambiance</button></div>
-      </div>
-    </div>
-    <div class="safety">
-      <label class="gm" title="Règle toute la lumière d'un coup, sans changer les réglages des spots">
-        <span class="label">Lumière générale</span>
-        <input type="range" id="master" min="0" max="255">
-        <span class="num" id="masterOut">100 %</span>
-      </label>
-      <button class="blackout" id="blackout" type="button" aria-pressed="false" title="Touche B">Blackout</button>
-    </div>
-    <div class="band-sub">
-      <label class="grp"><span class="hint">Transition</span><select class="pick-sel" id="fades"></select></label>
-      <label class="grp"><span class="hint">Effet</span><select class="pick-sel" id="fxSel"></select></label>
-      <label class="grp" id="fxSpeedRow" hidden><span class="hint">Vitesse</span><input type="range" id="fxSpeed" min="0.25" max="3" step="0.05" value="1"><span class="num" id="fxSpeedOut">1,0×</span></label>
-      <span class="spacer"></span>
-      <span class="hint" id="goKey">Espace : GO · B : blackout</span>
-    </div>
-  </div>
-</section>
+<!-- include partials/band.html -->
 
 <main id="main" tabindex="-1">
   <div class="work" id="work">
     <div class="content">
-      <div class="sechead selbar-m">
-        <h2 id="secTitle">Spots</h2>
-        <span class="count" id="selCount" role="status"></span>
-        <span class="spacer"></span>
-        <button class="btn text" type="button" id="selAll">Tout cocher</button>
-        <button class="btn primary" type="button" id="gotoTools" hidden>Régler ↓</button>
-      </div>
-
-      <div class="groupbar" id="groupBar" role="group" aria-label="Groupes" hidden></div>
-
-      <!-- vue spots : une carte par spot, la couleur d'abord -->
-      <section id="view-spots" aria-labelledby="secTitle">
-        <div class="cards" id="cards"></div>
-      </section>
-
-      <!-- vue plan : les spots places comme dans la salle (leur place se regle dans Reglages > Projecteurs) -->
-      <section id="view-plan" aria-label="Plan de scène" hidden>
-        <div class="plan-wrap">
-          <div class="plan">
-            <span class="edge" style="text-align:center">LOINTAIN (fond de scène)</span>
-            <div class="mid">
-              <span class="edge vert" style="transform:rotate(180deg)">JARDIN (gauche)</span>
-              <div class="grid" id="grid"></div>
-              <span class="edge vert">COUR (droite)</span>
-            </div>
-            <div class="row" style="justify-content:space-between"><span class="edge">PUBLIC</span><a class="hint" href="#reglages/fixtures">Déplacer les spots : Réglages › Projecteurs</a></div>
-          </div>
-        </div>
-      </section>
+<!-- include partials/spots.html -->
+<!-- include partials/plan.html -->
     </div>
 
-    <!-- reglage des spots coches : par ordre d'usage -->
-    <aside class="side">
-      <section class="tools" id="tools" aria-labelledby="toolsTitle">
-        <div class="thead">
-          <span class="prev" id="toolsPrev" aria-hidden="true"></span>
-          <div><span class="eyebrow">Spots cochés</span><div class="title" id="toolsTitle"></div><div class="names" id="toolsWho"></div></div>
-        </div>
-        <p class="why" id="toolsWhy">Coche un ou plusieurs spots : leur couleur et leur luminosité se règlent ici.</p>
-        <div class="body">
-          <label class="lumrow" for="selDim"><span class="row2"><span class="label">Luminosité</span><span class="num" id="selDimOut"></span></span>
-            <input type="range" id="selDim" min="0" max="255"></label>
-
-          <details class="sec" data-sec="color" open>
-            <summary>Couleur<span class="sum" id="colSum"></span></summary>
-            <div class="inner">
-              <div class="sq" id="sq" role="slider" tabindex="0" aria-label="Couleur : saturation (gauche à droite) et luminosité (bas en haut)"><i id="sqMark"></i></div>
-              <input type="range" id="hue" min="0" max="360" aria-label="Teinte">
-              <div class="hexrow">
-                <label class="lbl">Hex<input type="text" id="hex" spellcheck="false" maxlength="7" autocomplete="off"></label>
-                <div class="sws" id="swatches" role="group" aria-label="Couleurs de base"></div>
-              </div>
-              <div class="recent" id="recent" hidden><span class="hint">Récentes</span></div>
-            </div>
-          </details>
-
-          <details class="sec" data-sec="white" open>
-            <summary>Blanc<span class="sum" id="kOut"></span></summary>
-            <div class="inner">
-              <div class="quick" id="quickWhites"></div>
-              <div class="temp" id="temp" role="slider" tabindex="0" aria-label="Température du blanc, de chaud à froid" aria-valuemin="2700" aria-valuemax="6500"><span class="mark" id="tempMark"></span></div>
-              <span class="scale"><span>Chaud</span><span>Froid</span></span>
-              <label for="tint" class="row2"><span class="label">Peau trop verte ou trop rose</span><span id="tintOut" class="hint" style="color:var(--ink)"></span></label>
-              <input type="range" id="tint" min="-100" max="100" value="0">
-              <span class="scale"><span>Plus vert</span><span>Plus rose</span></span>
-            </div>
-          </details>
-
-          <details class="sec" data-sec="fad" open>
-            <summary>Faders</summary>
-            <div class="inner"><div class="faders" id="selRaw"></div></div>
-          </details>
-          <button class="btn" type="button" id="identify">Faire clignoter pour les repérer</button>
-        </div>
-      </section>
-    </aside>
+<!-- include partials/tools.html -->
   </div>
 
-  <!-- ===================== REGLAGES ===================== -->
-  <section id="view-reglages" aria-label="Réglages" hidden>
-    <div class="settings">
-      <nav class="subnav" aria-label="Réglages" id="subnav">
-        <button type="button" data-pane="fixtures">Projecteurs</button>
-        <button type="button" data-pane="models">Modèles</button>
-        <button type="button" data-pane="console">Console &amp; MIDI</button>
-        <button type="button" data-pane="network">Réseau Art-Net</button>
-        <button type="button" data-pane="phone">Téléphone</button>
-        <button type="button" data-pane="keys">Clavier</button>
-        <a class="btn quiet" href="#spots" style="margin-top:12px">← Retour aux spots</a>
-      </nav>
-
-      <div class="pane" data-pane="fixtures" id="fxPane"></div>
-      <div class="pane" data-pane="models" id="mdPane" hidden></div>
-
-      <div class="pane" data-pane="console" hidden>
-        <h3>Console &amp; MIDI</h3>
-        <div class="sources" id="sources"></div>
-        <div class="row" id="mqConn">
-          <label class="switch"><input type="checkbox" id="inEnabled"> Écouter la console</label>
-          <label class="row" style="gap:6px"><span class="hint">Univers Art-Net de la console</span><input type="number" id="inUniverse" min="0" max="32767" style="width:84px"></label>
-          <span class="hint" id="inStatus"></span>
-        </div>
-        <div class="warn" id="inConflict" hidden>Cet univers est aussi celui des projecteurs : choisis-en un autre (par exemple 1), sinon Damogran s'écouterait lui-même.</div>
-        <div class="desk-wrap">
-          <div class="desk">
-            <div class="head"><h2 id="deskName"></h2><span class="spacer"></span><button class="btn" id="learnBtn" type="button" aria-pressed="false">Apprendre un fader</button></div>
-            <div class="board"><div class="strips" id="strips"></div></div>
-            <p class="help" id="learnHint" role="status"></p>
-          </div>
-          <div class="panel assign" aria-labelledby="assignTitle">
-            <div><h2 id="assignTitle" class="big-title"></h2><span class="hint" id="assignNow"></span></div>
-            <div id="assignGroups" style="display:flex;flex-direction:column;gap:14px"></div>
-          </div>
-        </div>
-        <details class="panel">
-          <summary class="legend" style="cursor:pointer;min-height:32px;display:flex;align-items:center">Préparer MagicQ (une seule fois)</summary>
-          <ol class="steps" style="margin-top:12px">
-            <li><code>Setup › DMX I/O</code> : univers 1 (les projecteurs) sur <b>None</b>, pour que MagicQ ne se batte pas avec Damogran. Univers 2 en <b>Art-Net</b>, univers Art-Net 1, en broadcast.</li>
-            <li><code>Patch</code> : ajoute 10 <b>Generic Dimmer</b> sur l'univers 2, adresses 1 à 10.</li>
-            <li>Pour chaque fader <i>n</i> de la Mini Connect : sélectionne le dimmer <i>n</i>, mets-le à 100 %, <code>Record</code>, puis le bouton <b>S</b> du fader <i>n</i>. <code>Clear</code>.</li>
-            <li>Laisse MagicQ ouvert avec la Mini Connect branchée, et lance Damogran à côté.</li>
-          </ol>
-        </details>
-      </div>
-
-      <div class="pane" data-pane="network" hidden>
-        <h3>Réseau Art-Net</h3>
-        <div class="form">
-          <label>Envoyer à (IP ou broadcast) <input type="text" id="cfgTarget" placeholder="10.255.255.255"></label>
-          <label>Carte réseau de ce PC <select id="cfgBind"></select></label>
-          <label>Port <input type="number" id="cfgPort" min="1" max="65535"></label>
-          <label>Images par seconde <input type="number" id="cfgFps" min="1" max="44"></label>
-        </div>
-        <div class="row"><span class="spacer"></span><button class="btn primary" id="saveNet" type="button">Enregistrer</button></div>
-        <div class="panel" style="display:flex;flex-direction:column;gap:10px">
-          <h2>Testeur de canal</h2>
-          <div class="tester">
-            <label class="lbl">Univers <input type="number" id="rawUni" min="0" value="0"></label>
-            <label class="lbl">Canal <input type="number" id="rawAddr" min="1" max="512" value="1"></label>
-            <label class="lbl wide">Valeur <span class="row" style="flex-wrap:nowrap"><input type="range" id="rawVal" min="0" max="255" value="0"><span class="num" id="rawOut" style="width:32px">0</span></span></label>
-            <button class="btn" id="rawStop" type="button">Arrêter</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="pane" data-pane="phone" hidden>
-        <h3>Télécommande téléphone</h3>
-        <p class="help" id="rcOnPhone" hidden>Tu es sur la télécommande : elle s'active et se règle sur le PC de régie.</p>
-        <p class="help" id="rcNotHere" hidden>La télécommande s'active depuis le PC de régie, dans Damogran ouvert à l'adresse <code>127.0.0.1</code>.</p>
-        <div id="rcBox" style="display:flex;flex-direction:column;gap:var(--s-4)">
-          <div class="tabs" role="group" aria-label="Comment le téléphone trouve l'interface" id="rcMode">
-            <button type="button" data-mode="hosted" aria-pressed="true">Page hébergée</button>
-            <button type="button" data-mode="data" aria-pressed="false">Lien autonome</button>
-          </div>
-          <div class="form" id="rcPageRow"><label>Adresse de la page télécommande <input type="url" id="rcPage" placeholder="https://damogran.pages.dev/" spellcheck="false"></label></div>
-          <div class="row"><button class="btn primary" id="rcToggle" type="button">Activer</button><button class="btn" id="rcNew" type="button" hidden>Nouveau code</button></div>
-          <p class="help" role="status" id="rcStatus" style="margin:0;color:var(--ink)"></p>
-          <div class="qr" id="rcQr" hidden></div>
-          <p class="help" id="rcLong" hidden style="margin:0">Lien trop long pour un QR code : copie-le et envoie-le au téléphone.</p>
-          <div class="row" id="rcLinkRow" hidden><button class="btn" id="rcCopy" type="button">Copier le lien</button><span class="hint ell" id="rcLinkTxt" style="max-width:420px"></span></div>
-          <p class="help" style="margin:0">Le code donne la main sur la lumière : ne le montre qu'aux gens de confiance. « Nouveau code » déconnecte les téléphones et rend l'ancien inutilisable.</p>
-        </div>
-      </div>
-
-      <div class="pane" data-pane="keys" hidden>
-        <h3>Clavier</h3>
-        <label class="switch"><input type="checkbox" id="keysOn"> Raccourcis clavier</label>
-        <ul class="keys"><li><kbd>Espace</kbd> Ambiance suivante (GO)</li><li><kbd>1</kbd>–<kbd>9</kbd> Rappeler une ambiance</li><li><kbd>B</kbd> Blackout</li><li><kbd>Échap</kbd> Tout décocher</li></ul>
-      </div>
-    </div>
-  </section>
+<!-- include partials/settings.html -->
 </main>
 
-<dialog id="sceneDlg" aria-labelledby="sceneDlgTitle">
-  <div class="dlg">
-    <h2 id="sceneDlgTitle" class="big-title" style="font-size:20px"></h2>
-    <label class="lbl">Nom <input type="text" id="sceneName" maxlength="30"></label>
-    <div class="row" id="sceneDlgBtns"></div>
-  </div>
-</dialog>
+<!-- include partials/dialogs.html -->
 
 <script src="js/base.js"></script>
 <script src="js/color.js"></script>

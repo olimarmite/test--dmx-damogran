@@ -10,15 +10,33 @@ from . import ofl
 from .config import REMOTE_DIR, WEB_DIR
 
 
+INCLUDE = re.compile(r"^<!-- include ([\w./-]+) -->\n", re.M)
+
+
+def read_web(name):
+    """Contenu d'un fichier de web/ ; refuse d'en sortir (pas de « .. »)."""
+    root = os.path.realpath(WEB_DIR)
+    path = os.path.realpath(os.path.join(root, name))
+    if os.path.commonpath([root, path]) != root:
+        raise ValueError("fichier hors de web/ : " + name)
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def expand_includes(text, depth=0):
+    """`<!-- include partials/x.html -->` (seul sur sa ligne) est remplace par le contenu du fichier, y compris dans les inclus."""
+    if depth > 5:
+        raise ValueError("inclusions trop imbriquees")
+    return INCLUDE.sub(lambda m: expand_includes(read_web(m.group(1)), depth + 1), text)
+
+
 def build_page():
-    """index.html avec la feuille de style et les scripts recopies dedans : une seule page autonome
-    (la telecommande telephone la recoit d'un bloc par le canal P2P)."""
-    def read(name):
-        with open(os.path.join(WEB_DIR, name), encoding="utf-8") as f:
-            return f.read()
-    page = read("index.html")
-    page = re.sub(r'<link rel="stylesheet" href="([^"]+)">', lambda m: "<style>\n" + read(m.group(1)) + "</style>", page)
-    page = re.sub(r'<script src="([^"]+)"></script>', lambda m: "<script>\n" + read(m.group(1)) + "</script>", page)
+    """La page assemblee depuis web/ : les inclusions (partials/), les feuilles de style et les scripts sont recopies
+    dans index.html. Une seule page autonome : la telecommande telephone la recoit d'un bloc par le canal P2P,
+    sans chemin relatif a resoudre (donc pas de modules ES, pas d'etape de compilation)."""
+    page = expand_includes(read_web("index.html"))
+    page = re.sub(r'<link rel="stylesheet" href="([^"]+)">', lambda m: "<style>\n" + read_web(m.group(1)) + "</style>", page)
+    page = re.sub(r'<script src="([^"]+)"></script>', lambda m: "<script>\n" + read_web(m.group(1)) + "</script>", page)
     return page.encode("utf-8")
 
 
