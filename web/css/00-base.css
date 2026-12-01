@@ -1,0 +1,54 @@
+  /* Regie dans le noir : interface monochrome chaude pour que seules les couleurs des projecteurs
+     soient en couleur. Sombre volontairement : un ecran clair en regie se voit depuis la salle.
+     Une couleur = un role : ambre = coche (et focus), clair sur sombre = GO, rouge = blackout.
+     Les blocs se distinguent par leur fond, pas par des bordures. */
+  /* Palette zinc de Tailwind CSS, police systeme. Une couleur = un role : ambre = selection et focus,
+     clair sur sombre = GO, rouge = blackout. Les blocs se distinguent par leur fond et une bordure fine. */
+  :root {
+    --ground: #09090b;     /* fond de page (zinc-950) */
+    --band: #18181b;       /* bande regie (zinc-900) */
+    --surface: #18181b;    /* cartes et panneau */
+    --raised: #27272a;     /* controles (zinc-800) */
+    --line: #3f3f46;       /* bordures (zinc-700) */
+    --line-2: #27272a;
+    --ink: #fafafa;
+    --ink-2: #a1a1aa;
+    --ink-3: #71717a;
+    --amber: #fbbf24;
+    --amber-ink: #18181b;
+    --red: #ef4444;
+    --ok: #34d399;
+
+    --legend: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --text: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+    --t-xs: 12px; --t-sm: 14px; --t-md: 16px; --t-lg: 20px; --t-xl: 24px; --t-2xl: 32px;
+    --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px;
+
+    --r-ctl: 6px;
+    --r-card: 12px;
+    --ease: cubic-bezier(.2, .7, .2, 1);
+    --fast: 120ms;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--ground); color: var(--ink); font: var(--t-md)/1.45 var(--text); }
+  body { min-height: 100vh; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  .skip { position: absolute; left: 8px; top: -40px; background: var(--amber); color: var(--amber-ink); padding: 6px 10px; border-radius: var(--r-ctl); z-index: 30; }
+  .skip:focus { top: 8px; }
+  .num { font-family: var(--legend); font-variant-numeric: tabular-nums; }
+  .muted { color: var(--ink-2); }
+  .hint { font-size: var(--t-sm); color: var(--ink-2); }
+  .spacer { flex: 1; }
+  [hidden] { display: none !important; }
+  /* titres de section : les seuls en majuscules */
+  .eyebrow { margin: 0; font: 600 var(--t-xs)/1.2 var(--legend); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+  /* libelle de champ : phrase normale */
+  .label { font-size: var(--t-sm); color: var(--ink-2); }
+
+  h2, .legend { margin: 0; font: 600 var(--t-xs)/1.2 var(--legend); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+  .head, .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+  .panel { background: var(--surface); border-radius: var(--r-card); padding: var(--s-4) var(--s-5); min-width: 0; }
+

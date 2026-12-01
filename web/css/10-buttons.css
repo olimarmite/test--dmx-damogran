@@ -1,0 +1,16 @@
+  /* ---- boutons ---- */
+  .btn { min-height: 44px; background: var(--raised); border: 1px solid transparent; border-radius: var(--r-ctl); padding: 0 var(--s-4); cursor: pointer;
+    font-family: var(--legend); letter-spacing: .02em; font-size: var(--t-md); color: var(--ink); transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease); }
+  .btn:hover { border-color: var(--line); }
+  .btn:active { background: #3f3f46; }
+  .btn.primary { background: var(--ink); color: var(--ground); }
+  .btn.text { background: transparent; color: var(--ink-2); padding: 0 var(--s-2); }
+  .btn.text:hover { color: var(--ink); border-color: transparent; }
+  .btn.dashed { background: transparent; border: 1px dashed var(--line); }
+  .btn.dashed[aria-pressed="true"] { background: var(--amber); color: var(--amber-ink); border: 1px solid var(--amber); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .opts .btn[aria-pressed="true"] { background: var(--amber); color: var(--amber-ink); }
+  a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+  /* choix exclusif (transition, effet, type de lumiere) : etat choisi en relief, pas en ambre */
+  input[type=range] { width: 100%; accent-color: var(--ink-2); height: 32px; margin: 0; }
+

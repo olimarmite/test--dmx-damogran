@@ -1,0 +1,6 @@
+  /* ---- groupes (barre de selection) ---- */
+  .groupbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+  .groupbar button, .chipbtn { min-height: 36px; padding: 0 14px; border-radius: 9999px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; font-size: var(--t-sm); font-weight: 500; }
+  .groupbar button[aria-pressed="true"], .chipbtn[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: var(--amber-ink); }
+  .groupbar button[data-part="1"], .chipbtn[data-part="1"] { border-style: dashed; border-color: var(--amber); color: #fde68a; }
+

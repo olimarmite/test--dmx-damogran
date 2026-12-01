@@ -1,0 +1,32 @@
+<!-- bande regie : ce qui sert pendant le spectacle, toujours sous la main -->
+<section class="band" id="band" aria-label="Régie">
+  <div class="band-in">
+    <div class="show">
+      <div class="now">
+        <span class="eyebrow">En scène</span>
+        <span class="name" id="liveName" role="status"></span>
+        <span class="flags"><span id="liveModified" hidden>modifiée à la main</span><span class="fx" id="liveEffect" hidden></span></span>
+      </div>
+      <button class="go" id="goBtn" type="button"><b>GO</b><span id="goLabel"></span></button>
+      <div class="cues" id="cues" aria-label="Ambiances enregistrées">
+        <div class="cue-strip" id="sceneList"></div>
+        <div class="tile add"><button type="button" id="sceneNew">+ Enregistrer l'ambiance</button></div>
+      </div>
+    </div>
+    <div class="safety">
+      <label class="gm" title="Règle toute la lumière d'un coup, sans changer les réglages des spots">
+        <span class="label">Lumière générale</span>
+        <input type="range" id="master" min="0" max="255">
+        <span class="num" id="masterOut">100 %</span>
+      </label>
+      <button class="blackout" id="blackout" type="button" aria-pressed="false" title="Touche B">Blackout</button>
+    </div>
+    <div class="band-sub">
+      <label class="grp"><span class="hint">Transition</span><select class="pick-sel" id="fades"></select></label>
+      <label class="grp"><span class="hint">Effet</span><select class="pick-sel" id="fxSel"></select></label>
+      <label class="grp" id="fxSpeedRow" hidden><span class="hint">Vitesse</span><input type="range" id="fxSpeed" min="0.25" max="3" step="0.05" value="1"><span class="num" id="fxSpeedOut">1,0×</span></label>
+      <span class="spacer"></span>
+      <span class="hint" id="goKey">Espace : GO · B : blackout</span>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,6 @@
+config.json
+state.json
+*.tmp
+__pycache__/
+python/
+uv/
