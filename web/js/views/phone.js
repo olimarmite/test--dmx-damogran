@@ -24,10 +24,12 @@ const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abc
 const rcSet = (txt, err = false) => { rc.status = txt; rc.err = err; renderPhone(); };
 // ICE : avec un serveur TURN configure, on le donne en plus des serveurs par defaut de PeerJS (config remplace tout)
 const rcTurn = () => { const t = rcCfg().turn; return t && t.urls && t.urls.length ? t : null; };
-const peerOptions = turn => Object.assign({}, window.DAMO_PEER, turn ? { config: { iceServers: [
-  { urls: "stun:stun.l.google.com:19302" },
+// plusieurs serveurs STUN (si l'un est bloque), le relais TURN gratuit de PeerJS, et le TURN configure
+const peerOptions = turn => Object.assign({}, window.DAMO_PEER, { config: { iceServers: [
+  { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
+  { urls: "stun:stun.cloudflare.com:3478" },
   { urls: ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"], username: "peerjs", credential: "peerjsp" },
-  { urls: turn.urls, username: turn.user, credential: turn.pass }] } } : {});
+  ...(turn ? [{ urls: turn.urls, username: turn.user, credential: turn.pass }] : [])] } });
 const turnArg = t => t ? "&t=" + btoa(JSON.stringify({ u: t.urls, n: t.user, c: t.pass })).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") : "";
 function rcSync() {
   const r = rcCfg(), want = rcHost && r.on && r.id && r.key ? r.id : "", sig = JSON.stringify(r.turn || {});
@@ -86,7 +88,9 @@ function rcWatchIce(c) {
 function rcAccept(c) {
   let ok = false;
   rcWatchIce(c);
-  const kick = setTimeout(() => { if (!ok) c.close(); }, 10000);
+  // on laisse 45 s a la liaison reseau (lente en 5G) ; une fois le canal ouvert, 10 s pour donner la cle
+  let kick = setTimeout(() => { if (!ok) c.close(); }, 45000);
+  c.on("open", () => { clearTimeout(kick); kick = setTimeout(() => { if (!ok) c.close(); }, 10000); });
   const drop = () => { rc.conns.delete(c); renderPhone(); };
   c.on("close", drop); c.on("error", drop);
   c.on("data", async m => {

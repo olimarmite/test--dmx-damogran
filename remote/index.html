@@ -112,7 +112,10 @@ function connect() {
   watchIce();
   let done = false;
   const fail = why => { if (done || conn !== c) return; done = true; try { c.close(); } catch (e) { } lost(why); };
-  const t = setTimeout(() => fail("(pas de réponse du PC)"), 15000);
+  // 45 s pour la liaison : en 5G les tests ICE peuvent etre lents ; on abandonne plus tot si ICE echoue vraiment
+  const t = setTimeout(() => fail("(pas de réponse du PC)"), 45000);
+  const iceFail = () => { const pc = c.peerConnection; if (!pc) return setTimeout(iceFail, 200); pc.addEventListener("iceconnectionstatechange", () => { if (pc.iceConnectionState === "failed") { clearTimeout(t); fail("(liaison réseau impossible)"); } }); };
+  iceFail();
   c._fail = why => { clearTimeout(t); fail(why); };
   c.on("open", () => { setDiag("link", "canal ouvert, authentification…"); c.send({ t: "hello", k: target.k }); });
   c.on("data", m => {
@@ -142,11 +145,13 @@ function connect() {
 function start() {
   if (typeof Peer === "undefined") return show("Pas d'Internet sur ce téléphone ?", "Recharge la page quand le réseau revient.", true);
   // serveur TURN eventuel, donne dans le lien (&t=) : s'ajoute aux serveurs par defaut de PeerJS
-  let opts = Object.assign({}, window.DAMO_PEER);
-  if (target.t) opts.config = { iceServers: [
-    { urls: "stun:stun.l.google.com:19302" },
-    { urls: ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"], username: "peerjs", credential: "peerjsp" },
-    { urls: target.t.u, username: target.t.n, credential: target.t.c }] };
+  // plusieurs serveurs STUN (si l'un est bloque), le relais TURN gratuit de PeerJS, et le TURN eventuel du lien
+  const ice = [
+    { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
+    { urls: "stun:stun.cloudflare.com:3478" },
+    { urls: ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"], username: "peerjs", credential: "peerjsp" }];
+  if (target.t) ice.push({ urls: target.t.u, username: target.t.n, credential: target.t.c });
+  const opts = Object.assign({}, window.DAMO_PEER, { config: { iceServers: ice } });
   peer = new Peer(opts);
   peer.on("open", () => { setDiag("relay", "connecté"); if (!conn || !conn.open) connect(); });
   peer.on("disconnected", () => { setDiag("relay", "perdu"); if (!peer.destroyed) setTimeout(() => peer.disconnected && !peer.destroyed && peer.reconnect(), 2000); });
