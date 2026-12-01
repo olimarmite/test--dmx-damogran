@@ -19,7 +19,8 @@ const { sleep, ok } = T;
   ok(url.startsWith('data:text/html'), 'lien data: genere (' + url.length + ' caracteres)');
   ok(url.includes('#p=damogran-') && url.includes('&k='), 'arguments webrtc dans le fragment');
   ok(/Prête|connecté/.test(st), 'relais joint (reseau)');
-  const qrVisible = await pg.locator('#rcQr').isVisible(); console.log('QR visible:', qrVisible, ' lien trop long visible:', await pg.locator('#rcLong').isVisible());
+  ok(!(await pg.locator('#rcQr').isVisible()), 'mode autonome : pas de QR code (illisible par un iPhone)');
+  ok(await pg.locator('#rcLong').isVisible() && await pg.locator('#rcCopy').isVisible(), 'explication + bouton Copier le lien');
   if (/Prête|connecté/.test(st)) {
     const ph = await ctx.newPage(); const perrs = []; ph.on('pageerror', e => perrs.push(e.message));
     await ph.setViewportSize({ width: 390, height: 844 });

@@ -44,7 +44,7 @@ async function rcStart(id) {
   catch (e) { if (rc.id === id) { rcSet("Ce PC n'a pas Internet : la télécommande ne peut pas démarrer. Nouvel essai dans 15 s.", true); rcRetry(); } return; }
   if (rc.id !== id) return;
   const peer = rc.peer = new Peer(id, window.DAMO_PEER || {});
-  peer.on("open", () => { if (rc.peer === peer) rcSet("Prête : scanne le code avec le téléphone."); });
+  peer.on("open", () => { if (rc.peer === peer) rcSet(rcCfg().mode === "data" ? "Prête : ouvre le lien sur le téléphone." : "Prête : scanne le code avec le téléphone."); });
   peer.on("connection", c => rcAccept(c));
   peer.on("disconnected", () => {
     if (rc.peer !== peer || peer.destroyed) return;
@@ -121,8 +121,11 @@ function renderPhone() {
   $("rcPageRow").hidden = data;
   $("rcStatus").textContent = !r.on ? (rc.err ? rc.status : "Désactivée.") : rc.status + (n ? ` · ${n} téléphone${n > 1 ? "s" : ""} connecté${n > 1 ? "s" : ""}` : "");
   $("rcStatus").style.color = rc.err ? "var(--red)" : "var(--ink)";
-  const fits = url.length <= 2900;   // limite d'un QR code (niveau L, version 40)
+  // Un lien data: ne s'ouvre pas depuis un QR code (l'appareil photo de l'iPhone repond « aucune donnee utilisable ») :
+  // le QR code n'existe qu'avec une page hebergee. En mode autonome : copier le lien.
+  const fits = !data && url.length <= 2900;   // limite d'un QR code (niveau L, version 40)
   $("rcLinkRow").hidden = !url; $("rcQr").hidden = !url || !fits; $("rcLong").hidden = !url || fits;
+  $("rcLong").textContent = data ? "Pas de QR code en mode autonome : l'appareil photo d'un téléphone n'ouvre pas ce type de lien. Copie le lien, envoie-le au téléphone (message, AirDrop…) puis colle-le dans la barre d'adresse du navigateur." : "Lien trop long pour un QR code : copie-le et envoie-le au téléphone.";
   $("rcLinkTxt").textContent = url.length > 70 ? url.slice(0, 60) + "…" : url;
   if (url !== rc.qrUrl) {
     rc.qrUrl = url; $("rcQr").innerHTML = "";

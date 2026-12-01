@@ -100,9 +100,10 @@ Le téléphone pilote Damogran en direct (pair à pair, WebRTC), sans être sur 
 - Ou n'importe quel hébergement statique (Netlify Drop : glisser le dossier `remote` sur https://app.netlify.com/drop).
 
 **Sans hébergement : « Lien autonome ».** Dans *Réglages > Téléphone*, choisir *Lien autonome* : le petit client
-(`remote/mini.html`) est dans le lien lui-même (`data:text/html,…#p=…&k=…`), rien à mettre en ligne. Le lien est affiché
-en QR code s'il est assez court, sinon *Copier le lien* et l'envoyer au téléphone (à coller dans la barre d'adresse du
-navigateur : certains navigateurs mobiles refusent d'ouvrir une adresse `data:`).
+(`remote/mini.html`) est dans le lien lui-même (`data:text/html,…#p=…&k=…`), rien à mettre en ligne. Pas de QR code dans ce mode :
+l'appareil photo d'un téléphone (iPhone : « aucune donnée utilisable ») n'ouvre pas une adresse `data:`. *Copier le lien*,
+l'envoyer au téléphone (message, AirDrop…) et le coller dans la barre d'adresse du navigateur. Pour scanner un QR code,
+utiliser la page hébergée.
 
 **Au spectacle :** dans Damogran sur le PC, *Réglages > Téléphone* : coller l'adresse de la page (mode hébergé), *Activer*,
 scanner le QR code. Le téléphone ouvre directement la page **Ambiances**. Le code reste le même d'une fois sur l'autre
@@ -141,8 +142,8 @@ Rien n'est installé « en dernière version » : tout est fixé, pour que le lo
 |---|---|---|
 | Python | 3.12.7 | `Lancer.bat`, `Lancer.sh` (option `--python 3.12.7` de uv), `.python-version` |
 | uv (installé par `Lancer.bat`) | 0.13.5 | `Lancer.bat` (adresse du script d'installation) |
-| PeerJS (télécommande) | 1.5.5, avec empreinte SRI | `web/js/remote.js`, `remote/index.html`, `remote/mini.html` |
-| qrcode-generator (QR code) | 1.4.4, avec empreinte SRI | `web/js/remote.js` |
+| PeerJS (télécommande) | 1.5.5, avec empreinte SRI | `web/js/views/phone.js`, `remote/index.html`, `remote/mini.html` |
+| qrcode-generator (QR code) | 1.4.4, avec empreinte SRI | `web/js/views/phone.js` |
 | Profils Open Fixture Library | commit `d4cc0dd6…` du dépôt | `app/ofl.py` (`OFL_COMMIT`) |
 
 Le code lui-même n'a aucune dépendance (bibliothèque standard de Python) et reste compatible Python 3.8 à 3.14.
