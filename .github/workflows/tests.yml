@@ -1,0 +1,63 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python ${{ matrix.python }} (unitaires + lumière)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.8", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m py_compile app/*.py damogran.py
+      - run: ./tests/run.sh unit
+
+  interface:
+    name: Interface (Chromium, sans Internet)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --global playwright@1.49.1
+      - run: npx playwright install --with-deps chromium
+      - name: Tests d'interface
+        run: |
+          export NODE_PATH="$(npm root -g)"
+          for t in tests/ui/*.test.js; do
+            case "$t" in *telephone-lien-autonome*|*reglages-modeles*) continue;; esac
+            echo "== $t"; node "$t" || exit 1
+          done
+
+  internet:
+    name: "Interface avec Internet (relais PeerJS, Open Fixture Library)"
+    runs-on: ubuntu-latest
+    continue-on-error: true   # dépend de services extérieurs : un échec n'est pas une régression du code
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --global playwright@1.49.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          export NODE_PATH="$(npm root -g)"
+          node tests/ui/telephone-lien-autonome.test.js
+          node tests/ui/reglages-modeles.test.js
