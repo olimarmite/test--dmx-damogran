@@ -107,7 +107,7 @@ l'appareil photo d'un téléphone (iPhone : « aucune donnée utilisable ») n'o
 l'envoyer au téléphone (message, AirDrop…) et le coller dans la barre d'adresse du navigateur. Pour scanner un QR code,
 utiliser la page hébergée.
 
-**Si le téléphone ne se connecte pas en 5G.** La page du téléphone affiche *Salle … · relais : … · liaison : … · candidats : host v4:N v6:N · srflx … · relay …* (v4 / v6 : famille d'adresse ; mdns : adresse masquée par le navigateur). Le PC affiche les siens sous l'état de la télécommande : sans `v6` côté PC, pas de liaison directe en IPv6.
+**Si le téléphone ne se connecte pas en 5G.** La page du téléphone affiche *Salle … · relais : … · liaison : … · candidats : host v4:N v6:N · srflx … · relay …* (v4 / v6 : famille d'adresse ; mdns : adresse masquée par le navigateur). La ligne donne aussi l'état de la négociation : *collecte*, candidats *reçus de l'autre côté*, *paires* testées (waiting / in-progress / succeeded / failed) et tests envoyés / réponses. Le PC affiche les siens sous l'état de la télécommande : sans `v6` côté PC, pas de liaison directe en IPv6.
 *Relais connecté* et *liaison : checking* qui ne passe pas : la liaison directe est bloquée par le réseau mobile. *relay 0* confirme qu'aucun
 serveur TURN n'est joignable. Il faut alors un serveur TURN à identifiants fixes (par ex. un compte gratuit Metered « Open Relay », adresse
 `turn:…:443?transport=tcp` ou `turns:…:443`), à saisir dans *Réglages > Téléphone > Avancé*. Les identifiants entrent dans le lien et le QR code
