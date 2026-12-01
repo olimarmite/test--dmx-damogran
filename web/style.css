@@ -418,15 +418,15 @@
   .fx-stage .guides i { position: absolute; background: #f43f5e; pointer-events: none; }
   .fx-stage .gv { top: 0; bottom: 0; width: 1px; } .fx-stage .gh { left: 0; right: 0; height: 1px; }
   .fx-stage .tip { position: absolute; transform: translate(24px, -44px); padding: 2px 8px; border-radius: 4px; background: #f43f5e; color: #fff; font-size: var(--t-xs); font-weight: 600; white-space: nowrap; pointer-events: none; }
-  .fx-stage .dot { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; cursor: grab; touch-action: none; }
-  .fx-stage .dot i { width: 28px; height: 28px; border-radius: 50%; background: var(--raised); border: 2px solid #52525b; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: var(--t-sm); font-weight: 700; pointer-events: none; }
-  .fx-stage .dot span { font-size: var(--t-xs); color: var(--ink-2); white-space: nowrap; pointer-events: none; }
-  .fx-stage .dot.on i { width: 36px; height: 36px; background: var(--amber); color: var(--amber-ink); border-color: var(--amber); box-shadow: 0 0 0 4px rgba(251,191,36,.3); }
-  .fx-stage .dot.on span { color: var(--amber); }
-  .fx-stage .dot.bad i { border-color: #f87171; box-shadow: 0 0 0 3px rgba(248,113,113,.4); }
-  .fx-stage .dot.blink i { animation: blink .8s ease-in-out infinite; }
+  .fx-stage .fxdot { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; cursor: grab; touch-action: none; }
+  .fx-stage .fxdot i { width: 28px; height: 28px; border-radius: 50%; background: var(--raised); border: 2px solid #52525b; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: var(--t-sm); font-weight: 700; pointer-events: none; }
+  .fx-stage .fxdot span { font-size: var(--t-xs); color: var(--ink-2); white-space: nowrap; pointer-events: none; }
+  .fx-stage .fxdot.on i { width: 36px; height: 36px; background: var(--amber); color: var(--amber-ink); border-color: var(--amber); box-shadow: 0 0 0 4px rgba(251,191,36,.3); }
+  .fx-stage .fxdot.on span { color: var(--amber); }
+  .fx-stage .fxdot.bad i { border-color: #f87171; box-shadow: 0 0 0 3px rgba(248,113,113,.4); }
+  .fx-stage .fxdot.blink i { animation: blink .8s ease-in-out infinite; }
   @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
-  @media (prefers-reduced-motion: reduce) { .fx-stage .dot.blink i { animation: none; outline: 3px solid var(--amber); } }
+  @media (prefers-reduced-motion: reduce) { .fx-stage .fxdot.blink i { animation: none; outline: 3px solid var(--amber); } }
   .fx-fiche { background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-card); padding: var(--s-3) var(--s-4); display: flex; flex-direction: column; gap: 10px; }
   .f3 { display: grid; grid-template-columns: minmax(0, 1fr) 96px 112px; gap: var(--s-2); align-items: end; }
   .f3 input, .fmulti input { width: 100%; }

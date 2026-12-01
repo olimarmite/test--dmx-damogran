@@ -33,7 +33,7 @@ Sous Linux, le port Art-Net 6454 n'a pas besoin de droits admin ; si un pare-feu
   Les cartes se glissent pour changer l'ordre, un clic change le type, **+ Canal** en ajoute. Tous les projecteurs d'un
   modèle changent avec lui. **Nouveau modèle** : depuis l'**Open Fixture Library** (le PC de régie interroge
   open-fixture-library.org, il faut Internet), de zéro, ou en copiant un modèle.
-- Les groupes servent à cocher d'un clic (barre au-dessus des spots et du plan).
+- Les groupes servent à cocher d'un clic (barre au-dessus des spots et du plan). **Gérer** (dans la fiche) les renomme ou les supprime.
 
 ## Avant de couper MagicQ, relever dans MagicQ
 

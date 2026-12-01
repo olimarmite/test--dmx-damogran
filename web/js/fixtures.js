@@ -90,7 +90,7 @@ function stageBox(c) {
   stg.append(guides);
   draft.fixtures.forEach((f, i) => {
     const on = fSel.includes(f.id), dim = fFilter && !(f.groups || []).includes(fFilter);
-    const d = el("button", { class: "dot" + (on ? " on" : "") + (c[f.id] ? " bad" : "") + (on && fIdent ? " blink" : ""), type: "button", "data-id": f.id, "aria-pressed": String(on), style: dim ? "opacity:.3" : null,
+    const d = el("button", { class: "fxdot" + (on ? " on" : "") + (c[f.id] ? " bad" : "") + (on && fIdent ? " blink" : ""), type: "button", "data-id": f.id, "aria-pressed": String(on), style: dim ? "opacity:.3" : null,
       "aria-label": `${f.name}. Glisse pour déplacer, flèches du clavier, Maj + clic pour en choisir plusieurs` },
       el("i", {}, String(i + 1)), el("span", {}, f.name));
     const [x, y] = posOf(f, i); d.style.left = x * 100 + "%"; d.style.top = y * 100 + "%";
@@ -108,7 +108,7 @@ function stageBox(c) {
   stg.append(tip);
   let drag = null;
   stg.addEventListener("pointerdown", e => {
-    const el0 = e.target.closest(".dot"); if (!el0) return;
+    const el0 = e.target.closest(".fxdot"); if (!el0) return;
     const f = fxD(el0.dataset.id), r = stg.getBoundingClientRect(), i = draft.fixtures.indexOf(f), [x, y] = posOf(f, i);
     const multi = e.shiftKey || e.ctrlKey || e.metaKey;
     if (multi) { fSel = fSel.includes(f.id) ? fSel : [...fSel, f.id]; } else if (!fSel.includes(f.id)) { fSel = [f.id]; }
@@ -134,7 +134,7 @@ function stageBox(c) {
     for (const id of fSel) {   // toute la selection suit le spot attrape
       const [sx0, sy0] = drag.start[id], g = fxD(id), np = [clamp01(sx0 + ddx), clamp01(sy0 + ddy)];
       g.pos = np;
-      const d = stg.querySelector(`.dot[data-id="${id}"]`); d.style.left = np[0] * 100 + "%"; d.style.top = np[1] * 100 + "%";
+      const d = stg.querySelector(`.fxdot[data-id="${id}"]`); d.style.left = np[0] * 100 + "%"; d.style.top = np[1] * 100 + "%";
     }
     tip.hidden = !(cx !== undefined || cy !== undefined);
     tip.style.left = nx * 100 + "%"; tip.style.top = ny * 100 + "%"; tip.textContent = `x ${Math.round(nx * GRID.w)} · y ${Math.round(ny * GRID.h)}`;
@@ -176,6 +176,7 @@ function ficheBox(sel, c) {
     gr.append(b);
   }
   gr.append(el("button", { class: "chipbtn dashed", type: "button", onclick: async () => { const name = await askText("Nouveau groupe", "Nom du groupe"); if (!name) return; if (!draft.groups.includes(name)) draft.groups.push(name); patchSel(f => { f.groups = f.groups || []; if (!f.groups.includes(name)) f.groups.push(name); }); } }, "+ Groupe"));
+  gr.append(el("button", { class: "btn text sm", type: "button", onclick: () => groupsDialog() }, "Gérer"));
   box.append(gr);
   // modele
   const ms = [...new Set(sel.map(f => f.model))];
@@ -341,3 +342,31 @@ function nextFree() {
 }
 // de « Modifier » (fiche) et « Nouveau modele » (ajout) vers la page Modeles
 function openModel(id, create) { if (id) window.modelSel = id; window.modelNew = !!create; showPane("models"); }
+
+// groupes : renommer, supprimer (les projecteurs gardent leurs autres groupes)
+function groupsDialog() {
+  openDlg("small", (box, d) => {
+    box.append(dlgHead("Groupes", "", d));
+    if (!draft.groups.length) box.append(el("span", { class: "hint" }, "Aucun groupe."));
+    for (const g of draft.groups.slice()) {
+      const n = draft.fixtures.filter(f => (f.groups || []).includes(g)).length;
+      const name = el("input", { type: "text", maxlength: 30, "aria-label": "Nom du groupe " + g }); name.value = g;
+      name.onchange = () => {
+        const v = name.value.trim().slice(0, 30);
+        if (!v || v === g || draft.groups.includes(v)) { name.value = g; return; }
+        draft.groups[draft.groups.indexOf(g)] = v;
+        for (const f of draft.fixtures) f.groups = (f.groups || []).map(x => x === g ? v : x);
+        if (fFilter === g) fFilter = v;
+        d.redraw(); renderFixtures();
+      };
+      box.append(el("div", { class: "row" }, name, el("span", { class: "hint" }, plural(n, "projecteur", "projecteurs")),
+        el("button", { class: "btn text danger", type: "button", "aria-label": "Supprimer le groupe " + g, onclick: () => {
+          draft.groups.splice(draft.groups.indexOf(g), 1);
+          for (const f of draft.fixtures) f.groups = (f.groups || []).filter(x => x !== g);
+          if (fFilter === g) fFilter = null;
+          d.redraw(); renderFixtures();
+        } }, "Supprimer")));
+    }
+    box.append(el("div", { class: "row" }, el("span", { class: "spacer" }), el("button", { class: "btn primary", type: "button", onclick: () => d.close() }, "Terminé")));
+  });
+}
