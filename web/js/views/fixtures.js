@@ -1,11 +1,5 @@
 // Reglages > Projecteurs : liste, plan (glisser, grille, guides), fiche, groupes, adresses, test, identification.
 // On travaille sur un brouillon (`draft`) : rien ne part vers le moteur avant « Enregistrer ».
-const CH_TYPES = [["D", "Dimmer"], ["R", "Rouge"], ["G", "Vert"], ["B", "Bleu"], ["L", "Lime"], ["W", "Blanc"], ["A", "Ambre"], ["U", "UV"], ["0", "Vide"]];
-const chName = t => (CH_TYPES.find(c => c[0] === t) || [t, /^\d+$/.test(t) ? "Fixe " + t : t])[1];
-const chInit = t => t === "0" ? "–" : t;
-const chList = layout => String(layout || "").toUpperCase().split(/[,; ]+/).filter(Boolean).map(t => t === "-" ? "0" : t);
-const chCode = layout => chList(layout).map(chInit).join(" ");
-const chKey = layout => chList(layout).join(",");
 
 let draft = null;
 function resetDraft() { draft = JSON.parse(JSON.stringify({ fixtures: config.fixtures, models: config.models || [], groups: config.groups || [] })); }
@@ -15,8 +9,6 @@ const modelOf = f => draft.models.find(m => m.id === f.model) || { id: "", name:
 const lenOf = f => chList(modelOf(f).layout).length || 1;
 const endOf = f => f.address + lenOf(f) - 1;
 const fxD = id => draft.fixtures.find(f => f.id === id);
-const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-const plural = (n, a, b) => n + " " + (n > 1 ? b : a);
 
 // ---- etat de l'ecran ----
 let fSel = [], fFilter = null, fIdent = false;
@@ -144,7 +136,6 @@ function stageBox(c) {
   return el("div", { class: "fx-plan" }, el("span", { class: "edge", style: "text-align:center" }, "LOINTAIN"), stg,
     el("div", { class: "row", style: "justify-content:space-between" }, el("span", { class: "edge" }, "PUBLIC"), el("span", { class: "hint" }, "Glisse un spot pour le placer · Maj + clic pour en choisir plusieurs")));
 }
-const clamp01 = v => Math.max(0, Math.min(1, v));
 
 // ---- fiche ----
 function ficheBox(sel, c) {
@@ -208,29 +199,6 @@ async function saveDraft() {
   } catch (e) { alert("Enregistrement impossible : " + e.message); }
 }
 
-// ---- fenetres ----
-function openDlg(cls, build) {
-  const d = el("dialog", { class: "wide " + cls }), inner = el("div", { class: "dlg" });
-  d.append(inner); document.body.append(d);
-  const api2 = { dlg: d, redraw: () => { inner.innerHTML = ""; build(inner, api2); }, close: () => d.close() };
-  d.addEventListener("close", () => { if (api2.onclose) api2.onclose(); d.remove(); });
-  api2.redraw(); d.showModal(); return api2;
-}
-const dlgHead = (title, sub, d) => el("div", { class: "dlg-head" }, el("div", { class: "grow" }, el("h3", {}, title), sub ? el("span", { class: "hint" }, sub) : null), el("button", { class: "btn text", type: "button", "aria-label": "Fermer", onclick: () => d.close() }, "×"));
-function askText(title, label) {
-  return new Promise(res => {
-    let val = "", done = false;
-    openDlg("small", (box, d) => {
-      const i = el("input", { type: "text", maxlength: 30, "aria-label": label, placeholder: label });
-      i.value = val; i.oninput = () => { val = i.value; };
-      i.onkeydown = e => { if (e.key === "Enter") { done = true; d.close(); } };
-      box.append(dlgHead(title, "", d), i, el("div", { class: "row" }, el("span", { class: "spacer" }), el("button", { class: "btn", type: "button", onclick: () => d.close() }, "Annuler"), el("button", { class: "btn primary", type: "button", onclick: () => { done = true; d.close(); } }, "Créer")));
-      setTimeout(() => i.focus(), 0);
-      d.onclose = () => res(done ? val.trim().slice(0, 30) : "");
-    });
-  });
-}
-
 // test des canaux : les valeurs partent vers les vrais projecteurs ; fermer arrete tout
 function testDialog(ids) {
   const fx = ids.map(fxD).filter(Boolean); if (!fx.length) return;
@@ -285,8 +253,7 @@ function addDialog() {
   const st = { tab: "mine", model: (draft.models[0] || {}).id, qty: 1, start: nextFree(), net: null, busy: false };
   let timer = null;
   openDlg("add", (box, d) => {
-    const tabs = el("div", { class: "tabs", role: "group", "aria-label": "Quel modèle ?" });
-    for (const [k, label] of [["mine", "Un modèle du show"], ["net", "Sur le réseau"]]) tabs.append(el("button", { type: "button", "aria-pressed": String(st.tab === k), onclick: () => { st.tab = k; d.redraw(); } }, label));
+    const tabs = tabsBar("Quel modèle ?", [["mine", "Un modèle du show"], ["net", "Sur le réseau"]], st.tab, k => { st.tab = k; d.redraw(); });
     box.append(dlgHead("Ajouter des projecteurs", "", d), tabs);
     const ft = el("div", { class: "row end" });
     if (st.tab === "mine") {

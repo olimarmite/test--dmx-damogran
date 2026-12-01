@@ -168,8 +168,7 @@ function newModelDialog() {
   };
   openDlg("add", (box, d) => {
     box.append(dlgHead("Nouveau modèle", "", d));
-    const tabs = el("div", { class: "tabs", role: "group", "aria-label": "Point de départ" });
-    for (const [k, label] of [["ofl", "Open Fixture Library"], ["zero", "Partir de zéro"], ["copy", "Copier un modèle"]]) tabs.append(el("button", { type: "button", "aria-pressed": String(st.tab === k), onclick: () => { st.tab = k; d.redraw(); } }, label));
+    const tabs = tabsBar("Point de départ", [["ofl", "Open Fixture Library"], ["zero", "Partir de zéro"], ["copy", "Copier un modèle"]], st.tab, k => { st.tab = k; d.redraw(); });
     box.append(tabs);
     let nb = [], nname = "";
     if (st.tab === "ofl") {

@@ -119,7 +119,6 @@ function effectValues(name, i, n, ph, base, lay) {
   }
   return Object.assign(whiteVals(lay, 3200), { dim: 255 * (0.55 + 0.45 * noise(i, Math.floor(ph * 8))) });
 }
-function layoutOf(fx) { return String(fx.layout || "").toUpperCase().split(/[,; ]+/).filter(Boolean); }
 function fxState(id) { return state.fixtures[id] || (state.fixtures[id] = { dim: 0, r: 0, g: 0, b: 0 }); }
 function level(st) { return state.blackout ? 0 : (st.dim ?? 0) / 255 * (state.master / 255); }
 const allIds = () => config.fixtures.map(f => f.id);

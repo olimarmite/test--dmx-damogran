@@ -181,8 +181,13 @@ app/discovery.py     découverte des nodes (ArtPoll) et des projecteurs (RDM)
 app/ofl.py           Open Fixture Library : recherche d'un modèle et de ses modes
 app/engine.py        état du plateau, sortie Art-Net, console / MIDI, ambiances et fondus
 app/web.py           serveur web et API JSON
-web/index.html       la page (le serveur y recopie style.css et js/*.js : une seule page servie)
-web/js/              un fichier par partie de l'écran (régie, spots, plan, projecteurs, modèles, console, télécommande…)
+web/index.html       le plan de la page : feuilles de style, morceaux de HTML (<!-- include … -->) et scripts, dans l'ordre
+web/css/             le style, un fichier par zone (NN-nom.css, chargés dans l'ordre des numéros)
+web/partials/        les morceaux de HTML (en-tête, régie, plan, réglages, fenêtres…)
+web/js/core/         bases : DOM (el, $), utilitaires, types de canaux, état, couleurs, appels à l'API
+web/js/ui/           composants réutilisés : faders, fenêtres (openDlg), onglets (tabsBar)
+web/js/views/        un fichier par vue : régie, spots, plan, réglages, projecteurs, modèles, console, télécommande
+                     (le serveur recolle le tout en une seule page : la télécommande en a besoin telle quelle)
 remote/index.html    page télécommande à héberger (Cloudflare Pages ou équivalent)
 remote/mini.html     le même client en version courte, pour le « lien autonome » (data:)
 ```
