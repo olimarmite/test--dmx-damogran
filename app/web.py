@@ -4,6 +4,9 @@ import os
 import re
 from http.server import BaseHTTPRequestHandler
 
+from urllib.parse import parse_qs, urlparse
+
+from . import ofl
 from .config import WEB_DIR
 
 
@@ -35,6 +38,14 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
+        url = urlparse(self.path)
+        if url.path == "/api/ofl":   # Open Fixture Library (reglages > modeles) : ?q=... ou ?key=...
+            q = parse_qs(url.query)
+            try:
+                self._send(200, ofl.fixture(q["key"][0]) if "key" in q else {"results": ofl.search((q.get("q") or [""])[0])})
+            except ofl.OflError as e:
+                self._send(502, {"error": str(e)})
+            return
         if self.path in ("/", "/index.html"):
             self._send(200, build_page(), "text/html; charset=utf-8")
         elif self.path == "/api/state":

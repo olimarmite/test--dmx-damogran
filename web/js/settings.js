@@ -3,6 +3,7 @@
 const PANES = ["fixtures", "models", "console", "network", "phone", "keys"];
 function showPane(p) {
   pane = PANES.includes(p) ? p : "fixtures";
+  if (pane !== "models" && typeof stopModelTest === "function") stopModelTest();
   for (const b of $("subnav").querySelectorAll("button")) b.setAttribute("aria-current", String(b.dataset.pane === pane));
   for (const d of document.querySelectorAll(".pane")) d.hidden = d.dataset.pane !== pane;
   if (pane === "console") { stripsKey = ""; renderConsole(); }

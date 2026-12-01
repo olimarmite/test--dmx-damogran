@@ -15,7 +15,7 @@ function route() {
   }
   $("settingsLink").hidden = view === "reglages";
   if (view === "reglages") { if (prev !== "reglages") { settingsLoaded = false; loadSettings(); } showPane(p || pane); }
-  else if (prev === "reglages") { queue({ raw: null, identify_stop: true }); api("/api/test", { ids: [] }).catch(() => { }); }   // test, identification et testeur s'arretent en quittant les reglages
+  else if (prev === "reglages") { stopModelTest(); queue({ raw: null, identify_stop: true }); api("/api/test", { ids: [] }).catch(() => { }); }   // test, identification et testeur s'arretent en quittant les reglages
   if (config) render();
 }
 window.addEventListener("hashchange", route);
