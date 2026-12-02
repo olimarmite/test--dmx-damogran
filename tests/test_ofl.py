@@ -25,9 +25,59 @@ class Keys(unittest.TestCase):
             with self.assertRaises(ofl.OflError):
                 ofl.fixture(bad)
 
-    def test_pinned_commit(self):
+    def test_index_matches_pinned_commit(self):
         self.assertRegex(ofl.OFL_COMMIT, r"^[0-9a-f]{40}$")
-        self.assertIn(ofl.OFL_COMMIT, ofl.FIXTURE_URL)
+        self.assertEqual(ofl._load()["commit"], ofl.OFL_COMMIT)   # sinon : relancer tools/build_ofl_index.py
+
+
+class Search(unittest.TestCase):
+    def names(self, *a, **k):
+        return [r["maker"] + " " + r["name"] for r in ofl.search(*a, **k)["results"]]
+
+    def test_fold(self):
+        self.assertEqual(ofl.fold("Éclairage LED-PAR"), "eclairage led par")
+
+    def test_maker_and_model(self):
+        self.assertEqual(self.names("etc colorsource")[:2], ["ETC ColorSource PAR", "ETC ColorSource Spot"])
+
+    def test_accents_case_typos_and_glued_words(self):
+        for q in ("ETC COLORSOURCE", "colour source", "color souce", "colorsorce"):
+            self.assertIn("ETC ColorSource Spot", self.names(q), q)
+
+    def test_french_category_and_filters(self):
+        self.assertGreater(ofl.search("lyre")["total"], 10)
+        r = ofl.search("par", channels=6)["results"]
+        self.assertTrue(r and all(6 in x["counts"] for x in r))
+        self.assertTrue(all("Lyre" in x["categories"] for x in ofl.search("", category="Moving Head")["results"]))
+
+    def test_empty_query_returns_nothing(self):
+        self.assertEqual(ofl.search("  ")["total"], 0)
+
+
+class Suggest(unittest.TestCase):
+    def test_exact_first(self):
+        r = ofl.suggest("D,R,G,B,L,0")
+        self.assertGreaterEqual(r["exact"], 2)
+        top = [(x["name"], x["mode"], x["match"]) for x in r["results"][:2]]
+        self.assertIn(("ColorSource Spot", "Direct", "exact"), top)
+        self.assertTrue(all(x["match"] == "near" for x in r["results"][r["exact"]:]))
+
+    def test_exact_is_identical_and_near_differs_by_one_channel(self):
+        want = "D,R,G,B,L,0".split(",")
+        for x in ofl.suggest("D,R,G,B,L,0", limit=50)["results"]:
+            lay = [m for m in ofl.fixture(x["key"])["modes"] if m["name"] == x["mode"]][0]["layout"].split(",")
+            self.assertEqual(sum(a != b for a, b in zip(lay, want)), 0 if x["match"] == "exact" else 1, x)
+
+    def test_nothing_to_suggest(self):
+        self.assertEqual(ofl.suggest("0,0")["results"], [])
+
+    def test_rdm(self):
+        self.assertEqual(ofl.by_rdm(25972, 517)["key"], "etc/colorsource-spot")
+        self.assertIsNone(ofl.by_rdm(1, 1))
+
+    def test_fixture_channel_names(self):
+        m = [x for x in ofl.fixture("etc/colorsource-spot")["modes"] if x["name"] == "Direct"][0]
+        self.assertEqual(m["channels"], ["Intensity", "Red", "Green", "Blue", "Lime", "Strobe"])
 
 
 if __name__ == "__main__":

@@ -43,12 +43,31 @@ const { sleep, ok } = T;
     const r = await pg.evaluate(() => config.remote);
     const hp = await ctx.newPage(); const herrs = []; hp.on('pageerror', e => herrs.push(e.message));
     await hp.setViewportSize({ width: 390, height: 844 });
-    await hp.goto('file://' + require('path').join(H.ROOT, 'remote', 'index.html') + '?p=' + r.id + '&k=' + r.key);
+    // servie en http comme sur GitHub Pages (en file://, l'origine opaque empeche la page de parler a l'interface)
+    const http = require('http'), fs = require('fs');
+    const srv = http.createServer((q, s) => { s.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); s.end(fs.readFileSync(require('path').join(H.ROOT, 'remote', 'index.html'))); });
+    await new Promise(r => srv.listen(18843, '127.0.0.1', r));
+    await hp.goto('http://127.0.0.1:18843/?p=' + r.id + '&k=' + r.key);
     await hp.waitForFunction(() => document.getElementById('msg').hidden, null, { timeout: 30000 }).catch(() => { });
     const info = await hp.evaluate(() => document.getElementById('msgInfo').textContent);
     console.log('page hebergee :', info);
     ok(/liaison : connecté/.test(info) && await hp.evaluate(() => document.getElementById('msg').hidden), 'page hebergee : connectee au PC et interface montee');
+    const app = hp.frames().find(f => f !== hp.mainFrame());
+    if (app) {
+      await app.waitForFunction(() => typeof queue === 'function' && !!state, null, { timeout: 8000 }).catch(() => { });
+      // le PC relaie l'etat en direct : un changement fait sur le PC arrive sur le telephone sans attendre l'interrogation
+      const t0 = Date.now();
+      await fetch(`http://127.0.0.1:${T.port}/api/state`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ master: 77 }) });
+      await app.waitForFunction(() => state.master === 77, null, { timeout: 3000, polling: 10 }).catch(() => { });
+      const dt = Date.now() - t0; ok(dt < 900, 'telephone : changement fait sur le PC affiche en ' + dt + ' ms (relais en direct)');
+      // rafale de fader depuis le telephone : par le canal P2P, la derniere valeur gagne
+      await app.evaluate(async () => { for (let i = 0; i <= 60; i++) { queue({ master: 100 + i }); await new Promise(r => setTimeout(r, 4)); } });
+      await sleep(1500);
+      const m = (await (await fetch(`http://127.0.0.1:${T.port}/api/state`)).json()).state.master;
+      ok(m === 160, 'telephone : rafale de fader, derniere valeur arrivee (' + m + ')');
+    }
     ok(herrs.length === 0, 'page hebergee : aucune erreur JS ' + herrs.join('|'));
+    srv.close();
   }
   ok(errs.length === 0, 'aucune erreur JS cote PC ' + errs.join(' | '));
   await b.close(); await T.finish();

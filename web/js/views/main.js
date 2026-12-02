@@ -14,11 +14,15 @@ function route() {
     if (a.dataset.view === view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
   $("settingsLink").hidden = view === "reglages";
-  if (view === "reglages") { if (prev !== "reglages") { settingsLoaded = false; loadSettings(); } showPane(p || pane); }
+  const phoneTools = view === "reglages" && isPhone();   // telephone : seulement les outils (reperer, tester)
+  $("ptPane").hidden = !phoneTools; $("settingsBox").hidden = phoneTools;
+  if (phoneTools) renderPhoneTools();
+  else if (view === "reglages") { if (prev !== "reglages") { settingsLoaded = false; loadSettings(); } showPane(p || pane); }
   else if (prev === "reglages") { stopModelTest(); queue({ raw: null, identify_stop: true }); api("/api/test", { ids: [] }).catch(() => { }); }   // test, identification et testeur s'arretent en quittant les reglages
   if (config) render();
 }
 window.addEventListener("hashchange", route);
+coarse.addEventListener("change", route);
 narrow.addEventListener("change", route);
 
 /* ---------- rendu ---------- */
@@ -33,7 +37,7 @@ function renderChips() {
 }
 function render() {
   if (!config || !state) return;
-  renderChips(); renderHeader();
+  renderChips(); renderHeader(); renderSheet();
   renderScenes(); renderFx();   // la bande regie reste juste, meme dans les reglages
   if (view !== "reglages") { renderTools(); if (view === "spots") renderCards(); else if (view === "plan") renderPlan(); }
   else if (pane === "console") renderConsole();
@@ -61,4 +65,4 @@ document.addEventListener("keydown", e => {
 });
 
 route();
-poll();
+poll(); live();

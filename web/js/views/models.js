@@ -8,6 +8,7 @@ const modelUses = id => draft.fixtures.filter(f => f.model === id);
 const autoName = list => `${list.length} ${list.length === 1 ? "canal" : "canaux"} : ${list.map(chInit).join(" ")}`;
 const setModelLayout = (m, list) => {
   if (/^\d+ canau?x? : /.test(m.name)) m.name = autoName(list);   // un nom donne automatiquement suit les canaux
+  if (m.source && list.join(",") !== m.layout) delete m.source;   // canaux changes : ce n'est plus le modele de la bibliotheque
   m.layout = list.join(","); for (const f of draft.fixtures) if (f.model === m.id) f.layout = m.layout;
 };
 const CARD = { w: 84, gap: 10, pad: 12 };
@@ -44,7 +45,7 @@ function renderModels() {
   for (const x of draft.models) {
     const n = modelUses(x.id).length;
     rows.append(el("button", { class: "md-row", type: "button", "aria-pressed": String(x.id === modelSel), onclick: () => { stopModelTest(); modelSel = x.id; mChg = null; mAdd = false; mtest.fix = null; renderModels(); } },
-      el("span", { class: "nm" }, x.name), el("span", { class: "meta" }, el("b", { class: "code" }, chCode(x.layout)), el("span", { class: "hint" }, n ? plural(n, "projecteur", "projecteurs") : "inutilisé"))));
+      el("span", { class: "nm" }, x.name), el("span", { class: "meta" }, el("b", { class: "code" }, chCode(x.layout)), x.source ? el("span", { class: "lib-tag" }, "Bibliothèque") : null, el("span", { class: "hint" }, n ? plural(n, "projecteur", "projecteurs") : "inutilisé"))));
   }
   left.append(rows);
   if (!m) { right.append(el("p", { class: "why" }, "Aucun modèle. Crée-en un avec « + Nouveau modèle ».")); return; }
@@ -110,7 +111,7 @@ function renderModels() {
     el("button", { class: "btn", type: "button", onclick: () => { const c = { id: newId("m"), name: m.name + " (copie)", layout: m.layout }; draft.models.push(c); modelSel = c.id; renderModels(); } }, "Dupliquer"),
     el("button", { class: "btn danger", type: "button", "aria-disabled": String(n > 0), style: n ? "opacity:.4" : null, onclick: () => { if (n) return; draft.models.splice(draft.models.indexOf(m), 1); modelSel = null; renderModels(); } }, "Supprimer")));
   if (n) card.append(el("span", { class: "hint right" }, "Encore utilisé : suppression impossible."));
-  right.append(card);
+  right.append(card, libraryPanel(m));
 
   // ---- test ----
   const users = modelUses(m.id), tbox = el("div", { class: "md-test" });
@@ -150,44 +151,124 @@ function typeMenu(current, onPick, onClose, title) {
   return box;
 }
 
-// nouveau modele : Open Fixture Library, partir de zero, ou copier un modele
+// ---- bibliotheque (Open Fixture Library, embarquee : voir app/ofl.py) ----
+const libCache = new Map();   // url -> reponse (la bibliotheque ne change pas pendant la session)
+function libGet(url) {
+  if (!libCache.has(url)) libCache.set(url, api(url).catch(e => { libCache.delete(url); throw e; }));
+  return libCache.get(url);
+}
+const libLabel = f => f.maker + " " + f.name;
+const libCounts = f => f.counts.length ? f.counts.join(" · ") + (f.counts.length === 1 && f.counts[0] === 1 ? " canal" : " canaux") : "";
+// canaux d'un mode de la bibliotheque : la lettre Damogran et le nom d'origine (les canaux non pilotes restent visibles)
+function libChannels(mode) {
+  const box = el("div", { class: "lib-chans" });
+  chList(mode.layout).forEach((t, i) => box.append(el("span", { class: "lib-ch" + (t === "0" ? " off" : ""), title: t === "0" ? "Pas piloté par Damogran" : chName(t) },
+    el("b", {}, t === "0" ? "–" : chInit(t)), el("small", {}, (mode.channels || [])[i] || chName(t)))));
+  return box;
+}
+// panneau de l'editeur : d'ou vient le modele, ou ce que la bibliotheque propose pour ces canaux
+function libraryPanel(m) {
+  const box = el("div", { class: "md-lib" }, el("b", { class: "lab" }, "Bibliothèque"));
+  if (m.source) {
+    box.append(el("span", { class: "hint" }, "Chargement…"));
+    libGet("/api/ofl?key=" + encodeURIComponent(m.source.ofl)).then(f => {
+      const mode = f.modes.find(x => x.name === m.source.mode) || f.modes.find(x => x.layout === m.layout);
+      box.lastChild.remove();
+      box.append(el("div", { class: "row" }, el("span", { class: "grow" }, el("b", {}, libLabel(f)), el("small", { class: "hint" }, " · mode « " + (mode ? mode.name : m.source.mode) + " »")),
+        el("button", { class: "btn sm", type: "button", title: "Le modèle reste, il n'est plus lié à la bibliothèque", onclick: () => { delete m.source; renderModels(); } }, "Détacher")));
+      if (mode) box.append(libChannels(mode));
+    }).catch(e => { box.lastChild.textContent = "Bibliothèque illisible : " + e.message; });
+    return box;
+  }
+  box.append(el("span", { class: "hint" }, "Recherche des modèles qui ont ces canaux…"));
+  libGet("/api/ofl?suggest=" + encodeURIComponent(m.layout)).then(r => {
+    box.lastChild.remove();
+    if (!r.results.length) { box.append(el("span", { class: "hint" }, "Aucun modèle de la bibliothèque n'a ces canaux. Le tien reste utilisable tel quel.")); return; }
+    box.append(el("span", { class: "hint" }, r.exact
+      ? `${plural(r.exact, "modèle a", "modèles ont")} exactement ces canaux${r.exact > 8 ? " : des canaux très courants, la liste n'est qu'un exemple" : ""}. « Lier » affiche le nom de chaque canal, sans rien changer d'autre.`
+      : `Aucun modèle identique, ${plural(r.near, "modèle diffère", "modèles diffèrent")} d'un seul canal.`));
+    const list = el("div", { class: "lib-sug" });
+    for (const f of r.results) {
+      const exact = f.match === "exact";
+      list.append(el("div", { class: "lib-row" },
+        el("span", { class: "grow" }, el("b", {}, libLabel(f)), el("small", {}, "mode « " + f.mode + " » · " + (exact ? "canaux identiques" : "un canal diffère"))),
+        el("button", { class: "btn sm" + (exact ? "" : " text"), type: "button", onclick: async () => {
+          const full = await libGet("/api/ofl?key=" + encodeURIComponent(f.key)), mode = full.modes.find(x => x.name === f.mode);
+          if (!mode) return;
+          if (!exact && !confirm(`Remplacer les canaux de « ${m.name} » par ceux de ${libLabel(f)} (${chList(mode.layout).map(chInit).join(" ")}) ?`)) return;
+          // un nom choisi par l'utilisateur reste (un Spot jr n'est pas un ColorSource Spot, meme a canaux identiques)
+          const autoNamed = /^\d+ canau?x? : |^Nouveau modèle$/.test(m.name);
+          setModelLayout(m, chList(mode.layout)); m.source = { ofl: f.key, mode: mode.name };
+          if (autoNamed) m.name = (libLabel(f) + (full.modes.length > 1 ? " · " + mode.name : "")).slice(0, 80);
+          renderModels();
+        } }, exact ? "Lier" : "Prendre ses canaux")));
+    }
+    box.append(list);
+  }).catch(e => { box.lastChild.textContent = "Bibliothèque illisible : " + e.message; });
+  return box;
+}
+
+// nouveau modele : bibliotheque, partir de zero, ou copier un modele
 function newModelDialog() {
-  const st = { tab: "ofl", q: "", results: null, err: "", busy: false, fix: null, modes: null, mode: 0, zName: "", zList: [], copy: (draft.models[0] || {}).id };
-  let qt = null;
+  const st = { tab: "ofl", q: "", ch: "", cat: "", res: null, err: "", fix: null, mode: 0, zName: "", zList: [], copy: (draft.models[0] || {}).id, cats: null };
+  let qt = null, seq = 0;
   const search = async d => {
-    if (!st.q.trim()) { st.results = null; st.err = ""; d.redraw(); return; }
-    st.busy = true; st.err = ""; d.redraw();
-    try { const r = await api("/api/ofl?q=" + encodeURIComponent(st.q.trim())); st.results = r.results; }
-    catch (e) { st.results = null; st.err = e.message || "recherche impossible"; }
-    st.busy = false; if (d.dlg.isConnected) d.redraw();
+    const my = ++seq;
+    if (!st.q.trim() && !st.ch && !st.cat) { st.res = null; st.err = ""; d.redraw(); return; }
+    try {
+      const r = await libGet(`/api/ofl?q=${encodeURIComponent(st.q.trim())}&channels=${st.ch}&category=${encodeURIComponent(st.cat)}`);
+      if (my !== seq) return;   // une frappe plus recente a deja relance la recherche
+      st.res = r; st.err = "";
+    } catch (e) { st.res = null; st.err = e.message || "recherche impossible"; }
+    if (d.dlg.isConnected) d.redraw();
   };
   const pickFix = async (d, f) => {
-    st.fix = f; st.modes = null; st.mode = 0; st.busy = true; st.err = ""; d.redraw();
-    try { st.modes = (await api("/api/ofl?key=" + encodeURIComponent(f.key))).modes; } catch (e) { st.err = e.message || "modèle illisible"; }
-    st.busy = false; if (d.dlg.isConnected) d.redraw();
+    st.err = "";
+    try {
+      st.fix = await libGet("/api/ofl?key=" + encodeURIComponent(f.key));
+      const want = +st.ch; st.mode = Math.max(0, want ? st.fix.modes.findIndex(x => chList(x.layout).length === want) : 0);
+    } catch (e) { st.err = e.message || "modèle illisible"; }
+    if (d.dlg.isConnected) d.redraw();
   };
+  libGet("/api/ofl?categories=1").then(r => { st.cats = r.categories; }).catch(() => { });
   openDlg("add", (box, d) => {
     box.append(dlgHead("Nouveau modèle", "", d));
-    const tabs = tabsBar("Point de départ", [["ofl", "Open Fixture Library"], ["zero", "Partir de zéro"], ["copy", "Copier un modèle"]], st.tab, k => { st.tab = k; d.redraw(); });
-    box.append(tabs);
-    let nb = [], nname = "";
+    box.append(tabsBar("Point de départ", [["ofl", "Bibliothèque"], ["zero", "Partir de zéro"], ["copy", "Copier un modèle"]], st.tab, k => { st.tab = k; d.redraw(); }));
+    let nb = [], nname = "", nsource = null;
     if (st.tab === "ofl") {
-      const q = el("input", { type: "search", placeholder: "Chercher : ETC, SlimPAR, PAR 64…", "aria-label": "Chercher un modèle" }); q.value = st.q;
-      q.oninput = () => { st.q = q.value; clearTimeout(qt); qt = setTimeout(() => search(d), 350); };
-      q.onkeydown = e => { if (e.key === "Enter") { clearTimeout(qt); search(d); } };
-      const left = el("div", { class: "grow" }, q), res = el("div", { class: "pick" });
-      for (const f of st.results || []) res.append(el("button", { type: "button", "aria-pressed": String(st.fix && st.fix.key === f.key), onclick: () => pickFix(d, f) }, el("span", { class: "grow" }, el("b", {}, f.name), el("small", {}, f.key))));
-      if (st.results && !st.results.length) res.append(el("span", { class: "hint" }, "Aucun modèle. Essaie un autre mot, ou pars de zéro."));
+      const q = el("input", { type: "search", placeholder: "Marque, modèle ou type : ETC, SlimPAR, lyre…", "aria-label": "Chercher un modèle" }); q.value = st.q;
+      q.oninput = () => { st.q = q.value; clearTimeout(qt); qt = setTimeout(() => search(d), 120); };
+      const ch = el("select", { "aria-label": "Nombre de canaux" }, el("option", { value: "" }, "Canaux : tous"));
+      for (let n = 1; n <= 24; n++) ch.append(el("option", { value: String(n) }, n + (n === 1 ? " canal" : " canaux")));
+      ch.value = st.ch; ch.onchange = () => { st.ch = ch.value; search(d); };
+      const cat = el("select", { "aria-label": "Type de projecteur" }, el("option", { value: "" }, "Type : tous"));
+      for (const c of st.cats || []) cat.append(el("option", { value: c.id }, `${c.name} (${c.count})`));
+      cat.value = st.cat; cat.onchange = () => { st.cat = cat.value; search(d); };
+      box.append(el("div", { class: "lib-search" }, q, ch, cat));
+      const left = el("div", { class: "grow" }), res = el("div", { class: "pick" });
+      if (st.res) {
+        left.append(el("span", { class: "hint" }, !st.res.total ? "Aucun modèle. Essaie un autre mot, moins de filtres, ou pars de zéro."
+          : st.res.total > st.res.results.length ? `${st.res.total} modèles, les ${st.res.results.length} premiers : précise la recherche.` : plural(st.res.total, "modèle", "modèles")));
+        for (const f of st.res.results) res.append(el("button", { type: "button", "aria-pressed": String(!!st.fix && st.fix.key === f.key), onclick: () => pickFix(d, f) },
+          el("span", { class: "grow" }, el("b", {}, f.name), el("small", {}, [f.maker, ...f.categories].join(" · "))), el("span", { class: "code" }, libCounts(f))));
+      } else left.append(el("span", { class: "hint" }, `Bibliothèque Open Fixture Library, sur ce PC (pas besoin d'Internet).`));
       left.append(res);
-      const right = el("div", { class: "grow pick" });
+      const right = el("div", { class: "grow lib-detail" });
       if (st.err) right.append(el("span", { class: "warn" }, st.err));
-      else if (st.busy) right.append(el("span", { class: "hint" }, "Recherche…"));
-      else if (st.modes) {
-        right.append(el("b", {}, "Mode de " + st.fix.name));
-        st.modes.forEach((mo, i) => right.append(el("button", { type: "button", "aria-pressed": String(st.mode === i), onclick: () => { st.mode = i; d.redraw(); } }, el("span", { class: "grow" }, mo.name), el("span", { class: "code" }, chCode(mo.layout)))));
-        const mo = st.modes[st.mode]; if (mo) { nb = chList(mo.layout); nname = st.fix.name + " · " + mo.name; }
-      } else right.append(el("div", { class: "empty-note" }, "Choisis un modèle à gauche, puis son mode (nombre de canaux)."));
+      else if (st.fix) {
+        const modes = el("div", { class: "pick" });
+        right.append(el("b", {}, libLabel(st.fix)), el("span", { class: "hint" }, "Le mode choisi sur le projecteur (son nombre de canaux) :"), modes);
+        st.fix.modes.forEach((mo, i) => modes.append(el("button", { type: "button", "aria-pressed": String(st.mode === i), onclick: () => { st.mode = i; d.redraw(); } },
+          el("span", { class: "grow" }, mo.name), el("span", { class: "code" }, chCode(mo.layout)))));
+        const mo = st.fix.modes[st.mode];
+        if (mo) {
+          right.append(libChannels(mo));
+          if (chList(mo.layout).includes("0")) right.append(el("span", { class: "hint" }, "Les canaux « – » (strobe, zoom…) ne sont pas pilotés : ils restent à zéro."));
+          nb = chList(mo.layout); nname = libLabel(st.fix) + (st.fix.modes.length > 1 ? " · " + mo.name : ""); nsource = { ofl: st.fix.key, mode: mo.name };
+        }
+      } else right.append(el("div", { class: "empty-note" }, "Choisis un modèle à gauche, puis son mode."));
       box.append(el("div", { class: "two" }, left, right));
+      if (!st.focused) { st.focused = true; setTimeout(() => q.focus(), 0); }
     } else if (st.tab === "zero") {
       const nm = el("input", { type: "text", placeholder: "Mon projecteur", "aria-label": "Nom du modèle" }); nm.value = st.zName; nm.oninput = () => { st.zName = nm.value; };
       const cur = el("div", { class: "zlist" });
@@ -197,18 +278,20 @@ function newModelDialog() {
       for (const [k, n] of CH_TYPES) opts.append(el("button", { class: "btn sm", type: "button", "aria-label": "Ajouter " + n, onclick: () => { st.zList.push(k); d.redraw(); } }, "+ " + chInit(k)));
       box.append(el("label", { class: "lbl" }, "Nom du modèle", nm), cur, opts);
       nb = st.zList; nname = st.zName.trim() || "Nouveau modèle";
+      if (nb.some(t => t !== "0")) box.append(el("span", { class: "hint" }, "Une fois créé, la bibliothèque te proposera les modèles qui ont ces canaux."));
     } else {
       const pick = el("div", { class: "pick" });
       for (const x of draft.models) pick.append(el("button", { type: "button", "aria-pressed": String(st.copy === x.id), onclick: () => { st.copy = x.id; d.redraw(); } }, el("span", { class: "grow" }, x.name), el("span", { class: "code" }, chCode(x.layout))));
       box.append(el("span", { class: "hint" }, "La copie est indépendante de l'original."), pick);
-      const src = draft.models.find(x => x.id === st.copy); if (src) { nb = chList(src.layout); nname = "Copie de " + src.name; }
+      const src = draft.models.find(x => x.id === st.copy); if (src) { nb = chList(src.layout); nname = "Copie de " + src.name; nsource = src.source || null; }
     }
     const okc = nb.some(t => t !== "0");
     box.append(el("div", { class: "row" }, el("span", { class: "grow hint" }, okc ? `Modèle « ${nname} » : ${nb.map(chInit).join(" ")}` : "Il faut au moins un vrai canal (pas seulement « Vide »)."),
       el("button", { class: "btn", type: "button", onclick: () => d.close() }, "Annuler"),
       el("button", { class: "btn primary", type: "button", "aria-disabled": String(!okc), style: okc ? null : "opacity:.4", onclick: () => {
         if (!okc) return;
-        const m = { id: newId("m"), name: nname.slice(0, 80), layout: nb.join(",") }; draft.models.push(m); modelSel = m.id; d.close(); showPane("models"); renderModels();
+        const m = { id: newId("m"), name: nname.slice(0, 80), layout: nb.join(",") }; if (nsource) m.source = Object.assign({}, nsource);
+        draft.models.push(m); modelSel = m.id; d.close(); showPane("models"); renderModels();
       } }, "Créer")));
     d.onclose = () => clearTimeout(qt);
   });

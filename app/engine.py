@@ -136,6 +136,7 @@ class Engine:
     def run(self):
         seq = 0
         next_frame = 0.0
+        last_sent = 0.0   # un reglage recu reveille la boucle (reponse immediate), mais jamais plus de 44 trames/s
         while True:
             now = time.time()
             with self.lock:
@@ -150,7 +151,7 @@ class Engine:
                 if sock:
                     self.discovery.tick(now, self._send_to, target[0])
                 unis = None
-                if now >= next_frame or self.wake.is_set():
+                if now >= next_frame or (self.wake.is_set() and now - last_sent >= 1.0 / 44):
                     self._step_fade(now)
                     unis = self.build_universes()
             if sock is None:
@@ -167,6 +168,7 @@ class Engine:
                 except OSError as e:
                     self.last_error = "Envoi vers %s : %s" % (target[0], e)
                 next_frame = now + 1.0 / fps
+                last_sent = now
             try:
                 ready = select.select([sock], [], [], max(0.0, min(next_frame - time.time(), 0.01)))[0]
             except (OSError, ValueError):
@@ -352,9 +354,24 @@ class Engine:
                 except OSError:
                     pass
 
+    def snapshot_json(self, with_sig=False):
+        """L'etat en JSON, serialise sous le verrou : un reglage qui arrive en meme temps ne peut pas le corrompre.
+        with_sig : renvoie aussi une signature sans les compteurs qui bougent sans cesse (paquets, phase d'effet...),
+        pour ne pousser l'etat que quand il change vraiment."""
+        with self.lock:
+            d = self._snapshot()
+            full = json.dumps(d).encode("utf-8")
+            if not with_sig:
+                return full
+            d = dict(d, packets=None, effect_phase=None, input=dict(d["input"], seen=None))
+            return full, json.dumps(d).encode("utf-8")
+
     def snapshot(self):
         with self.lock:
-            return {"config": self.config, "state": self.state, "raw": self.raw,
+            return self._snapshot()
+
+    def _snapshot(self):   # a appeler sous self.lock
+        return {"config": self.config, "state": self.state, "raw": self.raw,
                     "error": self.last_error, "packets": self.packets,
                     "local_ips": self.local_ips, "discovery": self.discovery.snapshot(),
                     "fading": self.fade is not None, "effect_phase": round(self.effect_phase, 3),

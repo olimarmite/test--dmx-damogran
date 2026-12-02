@@ -99,10 +99,17 @@ def default_model_name(layout):
     return "%d %s : %s" % (len(toks), "canal" if len(toks) == 1 else "canaux", " ".join("–" if t == 0 else str(t) for t in toks))
 
 
+OFL_KEY = re.compile(r"^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$")
+
+
 def clean_model(m, i=0):
     layout = str(m.get("layout") or "D,R,G,B").strip()[:200] or "D,R,G,B"
-    return {"id": re.sub(r"[^A-Za-z0-9_-]", "", str(m.get("id") or "m%d" % (i + 1)))[:40] or "m%d" % (i + 1),
-            "name": str(m.get("name") or default_model_name(layout))[:80], "layout": layout}
+    out = {"id": re.sub(r"[^A-Za-z0-9_-]", "", str(m.get("id") or "m%d" % (i + 1)))[:40] or "m%d" % (i + 1),
+           "name": str(m.get("name") or default_model_name(layout))[:80], "layout": layout}
+    src = m.get("source")   # modele venu de la bibliotheque (Open Fixture Library) : cle et mode d'origine
+    if isinstance(src, dict) and OFL_KEY.match(str(src.get("ofl") or "")):
+        out["source"] = {"ofl": src["ofl"], "mode": str(src.get("mode") or "")[:60]}
+    return out
 
 
 def normalize_config(cfg):

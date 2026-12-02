@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from app.config import STATE_PATH, save_json  # noqa: E402
 from app.engine import Engine  # noqa: E402
+from app import ofl  # noqa: E402
 from app.web import Handler  # noqa: E402
 
 
@@ -38,9 +39,12 @@ def main():
     engine = Engine()
     threading.Thread(target=engine.run, daemon=True).start()
     threading.Thread(target=engine.saver, daemon=True).start()
+    # la bibliotheque de modeles se charge des maintenant, a cote : pas pendant une detection RDM (sortie Art-Net)
+    threading.Thread(target=ofl.preload, daemon=True).start()
     Handler.engine = engine
 
     srv = ThreadingHTTPServer(("0.0.0.0" if args.lan else "127.0.0.1", args.port), Handler)
+    srv.daemon_threads = True   # les flux en direct (/api/events) ne bloquent pas la sortie (Ctrl+C)
     url = "http://localhost:%d" % args.port
     print("Damogran pret : %s" % url)
     if args.lan:
