@@ -17,11 +17,4 @@
   .temp { position: relative; height: 40px; border-radius: 6px; cursor: ew-resize; touch-action: none; }
   .temp .mark { position: absolute; top: -4px; bottom: -4px; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--ground); box-shadow: 0 0 0 2px var(--ink); pointer-events: none; }
   .scale { display: flex; justify-content: space-between; font-size: var(--t-xs); color: var(--ink-3); }
-  details.more { border-top: 1px solid var(--line); padding-top: var(--s-3); }
-  details.more + details.more { border-top: 0; padding-top: 0; }
-  details.more summary { cursor: pointer; font-size: var(--t-sm); color: var(--ink-2); min-height: 40px; display: flex; align-items: center; }
-  details.more summary:hover { color: var(--ink); }
-  details.more[open] summary { color: var(--ink); }
-  details.more .inner { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-2) 0 var(--s-3); }
-  details.more .faders { margin-top: var(--s-2); }
 

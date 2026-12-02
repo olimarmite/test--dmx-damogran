@@ -37,7 +37,10 @@ const cfg = async () => (await (await fetch(`http://127.0.0.1:${T.port}/api/stat
   // nouveau modele depuis zero
   await pg.click('text=+ Nouveau modèle'); await pg.click('dialog[open] .tabs button:has-text("Partir de zéro")');
   ok((await pg.locator('dialog[open] button:has-text("Créer")').getAttribute('aria-disabled')) === 'true', 'Creer grise sans canal reel');
-  await pg.fill('dialog[open] input[type=text]', 'Mon PAR'); await pg.click('dialog[open] .opts button[aria-label="Ajouter Dimmer"]'); await pg.click('dialog[open] .opts button[aria-label="Ajouter Rouge"]');
+  // meme editeur que la page Modeles : « + Canal » puis le type (avec son aide)
+  await pg.fill('dialog[open] input[type=text]', 'Mon PAR');
+  for (const t of ['Dimmer', 'Rouge']) { await pg.click('dialog[open] .md-bar .btn'); await pg.fill('dialog[open] .typemenu input', t); await pg.click('dialog[open] .typemenu .opts2 button'); await sleep(150); }
+  ok((await pg.locator('dialog[open] .md-chan .nm').allTextContents()).join(',') === 'Dimmer,Rouge', 'partir de zero : meme editeur de canaux (cartes)');
   await pg.click('dialog[open] button:has-text("Créer")'); await sleep(400);
   ok((await pg.locator('.md-row').count()) === 2, 'modele cree');
   // bibliotheque : suggestions pour un modele fait a la main (D,R,G,B,L,0 = ETC ColorSource, mode Direct)
@@ -54,9 +57,10 @@ const cfg = async () => (await (await fetch(`http://127.0.0.1:${T.port}/api/stat
   await pg.click('text=+ Nouveau modèle'); await sleep(300);
   await pg.fill('dialog[open] input[type=search]', 'colour souce'); await sleep(700);
   await pg.selectOption('dialog[open] .lib-search select >> nth=0', '6'); await sleep(700);
-  ok(await pg.locator('dialog[open] .pick button', { hasText: 'ColorSource Spot' }).count() >= 1, 'recherche tolerante (faute de frappe) + filtre 6 canaux');
-  await pg.locator('dialog[open] .pick button', { hasText: 'ColorSource Spot' }).first().click(); await sleep(600);
-  ok(/Direct/.test(await pg.locator('dialog[open] .lib-detail').innerText()) && await pg.locator('dialog[open] .lib-ch').count() === 6, 'modes et canaux nommes (mode 6 canaux preselectionne)');
+  ok(await pg.locator('dialog[open] .lib-item', { hasText: 'ColorSource Spot' }).count() >= 1, 'recherche tolerante (faute de frappe) + filtre 6 canaux');
+  ok(await pg.evaluate(() => document.activeElement === document.querySelector('dialog[open] .lib-search input')), 'la recherche garde le focus pendant la frappe');
+  await pg.locator('dialog[open] .lib-item', { hasText: 'ColorSource Spot' }).first().click(); await sleep(600);
+  ok(/Direct/.test(await pg.locator('dialog[open] .lib-mode[aria-checked=true]').innerText()) && await pg.locator('dialog[open] .lib-mode[aria-checked=true] .lib-ch').count() === 6, 'chaque mode avec ses canaux nommes (mode 6 canaux preselectionne)');
   await pg.click('dialog[open] button:has-text("Créer")'); await sleep(400);
   ok((await pg.locator('.md-row').count()) === 3, 'modele de la bibliotheque cree');
   await pg.click('#mdPane button:has-text("Enregistrer")'); await sleep(900);

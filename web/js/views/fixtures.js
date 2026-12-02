@@ -257,10 +257,15 @@ function addDialog() {
     box.append(dlgHead("Ajouter des projecteurs", "", d), tabs);
     const ft = el("div", { class: "row end" });
     if (st.tab === "mine") {
+      // pas encore de modele pour ce projecteur : on le cree sans quitter l'ajout (bibliotheque ou a la main),
+      // il revient choisi ici ; modele et projecteurs s'enregistrent ensemble
+      const another = () => newModelDialog({ onCreate: m => { st.model = m.id; if (d.dlg.isConnected) d.redraw(); } });
       const list = el("div", { class: "pick" });
       for (const m of draft.models) list.append(el("button", { type: "button", "aria-pressed": String(st.model === m.id), onclick: () => { st.model = m.id; d.redraw(); } },
-        el("span", { class: "grow" }, el("b", {}, m.name), el("small", {}, plural(draft.fixtures.filter(f => f.model === m.id).length, "projecteur", "projecteurs"))), el("span", { class: "code" }, chCode(m.layout))));
-      box.append(el("span", { class: "hint" }, "Les canaux sont déjà réglés. Pas de modèle pour ce projecteur ? ", el("a", { href: "#", onclick: e => { e.preventDefault(); d.close(); openModel(null, true); } }, "Nouveau modèle…")), list);
+        el("span", { class: "grow" }, el("b", {}, m.name), el("small", {}, plural(draft.fixtures.filter(f => f.model === m.id).length, "projecteur", "projecteurs") + (m.source ? " · bibliothèque" : ""))), el("span", { class: "code" }, chCode(m.layout))));
+      box.append(el("div", { class: "row" }, el("span", { class: "grow hint" }, draft.models.length ? "Choisis le modèle (ses canaux sont déjà réglés), ou ajoute-en un :" : "Aucun modèle pour l'instant : choisis-le dans la bibliothèque ou crée-le."),
+        el("button", { class: "btn" + (draft.models.length ? "" : " primary"), type: "button", onclick: another }, "+ Autre modèle…")));
+      if (draft.models.length) box.append(list);
       const m = draft.models.find(x => x.id === st.model), n = m ? chList(m.layout).length : 1;
       const q = el("input", { type: "number", min: 1, max: 16, "aria-label": "Quantité" }); q.value = st.qty; q.onchange = () => { st.qty = Math.max(1, Math.min(16, +q.value || 1)); d.redraw(); };
       const s = el("input", { type: "number", min: 1, max: 512, "aria-label": "Première adresse" }); s.value = st.start; s.onchange = () => { st.start = Math.max(1, Math.min(512, +s.value || 1)); d.redraw(); };

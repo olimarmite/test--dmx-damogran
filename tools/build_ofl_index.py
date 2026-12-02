@@ -20,6 +20,55 @@ sys.path.insert(0, ROOT)
 from app.ofl import KEY_RE, OFL_COMMIT, channel_token  # noqa: E402
 
 
+def pixel_keys(matrix):
+    """Cles des pixels d'une matrice OFL : `pixelKeys` (grille 3D) ou `pixelCount` [x, y, z]."""
+    if not isinstance(matrix, dict):
+        return []
+    if matrix.get("pixelKeys"):
+        return [k for plane in matrix["pixelKeys"] for row in plane for k in row if k]
+    x, y, z = (list(matrix.get("pixelCount") or [1, 1, 1]) + [1, 1, 1])[:3]
+    if y == 1 and z == 1:
+        return [str(i + 1) for i in range(x)]
+    if z == 1:
+        return ["(%d, %d)" % (i + 1, j + 1) for j in range(y) for i in range(x)]
+    return ["(%d, %d, %d)" % (i + 1, j + 1, k + 1) for k in range(z) for j in range(y) for i in range(x)]
+
+
+def expand_mode(d, chans):
+    """Canaux d'un mode, blocs de matrice (`insert: matrixChannels`) developpes en noms simples."""
+    keys = pixel_keys(d.get("matrix"))
+    out = []
+    for c in chans:
+        if isinstance(c, str) or c is None:
+            out.append(c)
+        elif isinstance(c, dict) and c.get("insert") == "matrixChannels":
+            rep = c.get("repeatFor")
+            rep = keys if isinstance(rep, str) else [str(k) for k in (rep or [])]   # "eachPixelABC"... : tous les pixels
+            tpl = [str(t) for t in c.get("templateChannels") or []]
+            if c.get("channelOrder") == "perChannel":
+                out += [t.replace("$pixelKey", k) for t in tpl for k in rep]
+            else:
+                out += [t.replace("$pixelKey", k) for k in rep for t in tpl]
+        else:
+            out.append(None)
+    return out
+
+
+def channel_def(d, name):
+    """Definition d'un canal : dans `availableChannels`, sinon issue d'un modele de canal (« Dimmer $pixelKey »)."""
+    avail = d.get("availableChannels") or {}
+    if not isinstance(name, str):
+        return None
+    if name in avail:
+        return avail[name]
+    for tname, tdef in (d.get("templateChannels") or {}).items():
+        if "$pixelKey" in tname:
+            a, b = tname.split("$pixelKey", 1)
+            if name.startswith(a) and name.endswith(b) and len(name) > len(a) + len(b):
+                return tdef
+    return None
+
+
 def build(archive):
     makers, fixtures = {}, {}
     with tarfile.open(archive, "r|gz") as tar:
@@ -38,11 +87,10 @@ def build(archive):
     out = []
     for key in sorted(fixtures):
         d = fixtures[key]
-        avail = d.get("availableChannels") or {}
         names, modes, seen = [], [], set()
         for m in d.get("modes") or []:
-            chans = m.get("channels") or []
-            toks = [channel_token(avail.get(c)) if isinstance(c, str) else "0" for c in chans]
+            chans = expand_mode(d, m.get("channels") or [])
+            toks = [channel_token(channel_def(d, c)) for c in chans]
             if not toks:
                 continue
             idx = []

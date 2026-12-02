@@ -1,7 +1,8 @@
 // Reglages > Modeles : les canaux d'un modele de projecteur (partages par tous les projecteurs qui l'utilisent).
 // Les cartes se glissent pour changer l'ordre ; un clic sur une carte change son type ; « + Canal » en ajoute.
 // Le brouillon (`draft`, voir fixtures.js) est enregistre d'un coup.
-let modelSel = null, modelNew = false, mDrag = null, mChg = null, mAdd = false;
+let modelSel = null, modelNew = false;
+const mUi = { drag: null, chg: null, add: false, focus: null };   // editeur de canaux de la page Modeles
 const mtest = { fix: null, tv: [], active: false };
 let mtTimer = null;
 const modelUses = id => draft.fixtures.filter(f => f.model === id);
@@ -44,7 +45,7 @@ function renderModels() {
   const rows = el("div", { class: "md-rows" });
   for (const x of draft.models) {
     const n = modelUses(x.id).length;
-    rows.append(el("button", { class: "md-row", type: "button", "aria-pressed": String(x.id === modelSel), onclick: () => { stopModelTest(); modelSel = x.id; mChg = null; mAdd = false; mtest.fix = null; renderModels(); } },
+    rows.append(el("button", { class: "md-row", type: "button", "aria-pressed": String(x.id === modelSel), onclick: () => { stopModelTest(); modelSel = x.id; mUi.chg = null; mUi.add = false; mtest.fix = null; renderModels(); } },
       el("span", { class: "nm" }, x.name), el("span", { class: "meta" }, el("b", { class: "code" }, chCode(x.layout)), x.source ? el("span", { class: "lib-tag" }, "Bibliothèque") : null, el("span", { class: "hint" }, n ? plural(n, "projecteur", "projecteurs") : "inutilisé"))));
   }
   left.append(rows);
@@ -56,54 +57,7 @@ function renderModels() {
   name.onchange = () => { m.name = name.value.trim().slice(0, 80) || m.name; renderModels(); };
   card.append(el("label", { class: "lbl" }, "Nom du modèle", name));
 
-  const bar = el("div", { class: "md-bar" }, el("span", { class: "lab" }, "Canaux"), el("span", { class: "spacer" }));
-  const addWrap = el("div", { class: "relwrap" });
-  addWrap.append(el("button", { class: "btn", type: "button", "aria-expanded": String(mAdd), onclick: () => { mAdd = !mAdd; mChg = null; renderModels(); } }, "+ Canal"));
-  if (mAdd) addWrap.append(typeMenu(null, t => { setModelLayout(m, [...list, t]); mAdd = false; renderModels(); }, () => { mAdd = false; renderModels(); }));
-  bar.append(addWrap); card.append(bar);
-
-  const strip = el("div", { class: "md-strip" }), wrap = el("div", { class: "relwrap" });
-  list.forEach((t, i) => {
-    const fixed = /^\d+$/.test(t) && t !== "0";
-    const c = el("div", { class: "md-chan" + (t === "0" ? " empty" : "") + (mDrag && mDrag.i === i ? " lift" : "") + (mChg === i ? " on" : ""), "data-i": i },
-      el("button", { type: "button", class: "init", "aria-label": `${chName(t)}, canal ${i + 1}. Flèches pour déplacer` }, fixed ? t : chInit(t)),
-      el("span", { class: "nm" }, chName(t)), el("span", { class: "no" }, "canal " + (i + 1)),
-      el("button", { type: "button", class: "x", "data-x": "1", "aria-label": "Retirer " + chName(t), onclick: () => { setModelLayout(m, list.filter((_, j) => j !== i)); renderModels(); } }, "×"));
-    c.querySelector(".init").onkeydown = e => {
-      const to = e.key === "ArrowLeft" ? i - 1 : e.key === "ArrowRight" ? i + 1 : null;
-      if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); setModelLayout(m, list.filter((_, j) => j !== i)); renderModels(); return; }
-      if (to === null || to < 0 || to >= list.length) return;
-      e.preventDefault(); const a = list.slice(); a.splice(to, 0, a.splice(i, 1)[0]); setModelLayout(m, a); renderModels();
-      setTimeout(() => { const b = $("mdPane").querySelectorAll(".md-chan .init")[to]; if (b) b.focus(); }, 0);
-    };
-    strip.append(c);
-  });
-  // glisser : la carte sous le pointeur donne la nouvelle place ; un clic sans glisser change le type
-  strip.addEventListener("pointerdown", e => {
-    if (e.target.closest("[data-x]")) return;
-    const c = e.target.closest(".md-chan"); if (!c) return;
-    strip.setPointerCapture(e.pointerId);
-    mDrag = { i: +c.dataset.i, moved: false };
-    c.classList.add("lift");
-  });
-  strip.addEventListener("pointermove", e => {
-    if (!mDrag) return;
-    const r = strip.getBoundingClientRect(), x = e.clientX - r.left + strip.scrollLeft - CARD.pad;
-    const idx = Math.max(0, Math.min(list.length - 1, Math.floor(x / (CARD.w + CARD.gap))));
-    if (idx === mDrag.i) return;
-    const a = list.slice(); a.splice(idx, 0, a.splice(mDrag.i, 1)[0]); list.splice(0, list.length, ...a); setModelLayout(m, a);
-    const card = strip.children[mDrag.i]; strip.removeChild(card); strip.insertBefore(card, strip.children[idx] || null);   // seule la carte bouge : le geste continue
-    [...strip.children].forEach((c, k) => { c.dataset.i = k; });
-    mDrag = { i: idx, moved: true };
-  });
-  const dend = () => { if (!mDrag) return; const was = mDrag; mDrag = null; mChg = was.moved ? null : (mChg === was.i ? null : was.i); mAdd = false; renderModels(); };
-  strip.addEventListener("pointerup", dend); strip.addEventListener("pointercancel", dend);
-  wrap.append(strip);
-  if (mChg !== null && mChg < list.length) {
-    const pop = typeMenu(list[mChg], t => { const a = list.slice(); a[mChg] = t; setModelLayout(m, a); mChg = null; renderModels(); }, () => { mChg = null; renderModels(); }, `Changer le canal ${mChg + 1}`);
-    pop.querySelector(".pop").style.left = (CARD.pad + mChg * (CARD.w + CARD.gap)) + "px"; wrap.append(pop);
-  }
-  card.append(wrap);
+  card.append(channelEditor(mUi, list, a => setModelLayout(m, a), renderModels));
 
   const n = modelUses(m.id).length;
   card.append(el("div", { class: "md-foot" },
@@ -133,6 +87,69 @@ function renderModels() {
   right.append(tbox);
   if (modelNew) { modelNew = false; newModelDialog(); }
 }
+// Editeur de canaux, le meme partout (page Modeles et « Partir de zero ») : une carte par canal, dans l'ordre du projecteur.
+// Glisser une carte = la deplacer ; clic = changer son type ; × = la retirer ; « + Canal » = en ajouter un (liste avec aide).
+// ui garde l'etat d'un editeur entre deux rendus : { drag, chg, add, focus }
+function channelEditor(ui, list, setList, rerender) {
+  const root = el("div", { class: "ch-editor" });
+  const bar = el("div", { class: "md-bar" }, el("span", { class: "lab" }, "Canaux"),
+    el("span", { class: "hint" }, list.length ? "glisse une carte pour la déplacer, clique pour changer son type" : ""), el("span", { class: "spacer" }));
+  const addWrap = el("div", { class: "relwrap" });
+  addWrap.append(el("button", { class: "btn", type: "button", "aria-expanded": String(ui.add), onclick: () => { ui.add = !ui.add; ui.chg = null; rerender(); } }, "+ Canal"));
+  if (ui.add) addWrap.append(typeMenu(null, t => { setList([...list, t]); ui.add = false; rerender(); }, () => { ui.add = false; rerender(); }, `Ajouter le canal ${list.length + 1}`));
+  bar.append(addWrap); root.append(bar);
+
+  const strip = el("div", { class: "md-strip" }), wrap = el("div", { class: "relwrap" });
+  list.forEach((t, i) => {
+    const fixed = /^\d+$/.test(t) && t !== "0";
+    const c = el("div", { class: "md-chan" + (t === "0" ? " empty" : "") + (ui.drag && ui.drag.i === i ? " lift" : "") + (ui.chg === i ? " on" : ""), "data-i": i, title: CH_HELP[t] || "", style: chColor(t) ? `--c:${chColor(t)}` : null },
+      el("button", { type: "button", class: "init", "aria-label": `Canal ${i + 1} : ${chName(t)}${CH_HELP[t] ? " (" + CH_HELP[t] + ")" : ""}. Flèches pour déplacer, Entrée pour changer` }, fixed ? t : chInit(t)),
+      el("span", { class: "nm" }, chName(t)), el("span", { class: "no" }, "canal " + (i + 1)),
+      el("button", { type: "button", class: "x", "data-x": "1", "aria-label": "Retirer le canal " + (i + 1) + " (" + chName(t) + ")", onclick: () => { setList(list.filter((_, j) => j !== i)); rerender(); } }, "×"));
+    c.querySelector(".init").onkeydown = e => {
+      const to = e.key === "ArrowLeft" ? i - 1 : e.key === "ArrowRight" ? i + 1 : null;
+      if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); setList(list.filter((_, j) => j !== i)); rerender(); return; }
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ui.chg = i; ui.add = false; rerender(); return; }
+      if (to === null || to < 0 || to >= list.length) return;
+      e.preventDefault(); const a = list.slice(); a.splice(to, 0, a.splice(i, 1)[0]); setList(a); ui.focus = to; rerender();
+    };
+    strip.append(c);
+  });
+  if (!list.length) strip.append(el("span", { class: "hint ch-empty" }, "Aucun canal : ajoute le canal 1 avec « + Canal »."));
+  // glisser : la carte sous le pointeur donne la nouvelle place ; un clic sans glisser change le type
+  strip.addEventListener("pointerdown", e => {
+    if (e.target.closest("[data-x]")) return;
+    const c = e.target.closest(".md-chan"); if (!c) return;
+    strip.setPointerCapture(e.pointerId);
+    ui.drag = { i: +c.dataset.i, moved: false };
+    c.classList.add("lift");
+  });
+  strip.addEventListener("pointermove", e => {
+    if (!ui.drag) return;
+    const r = strip.getBoundingClientRect(), x = e.clientX - r.left + strip.scrollLeft - CARD.pad;
+    const idx = Math.max(0, Math.min(list.length - 1, Math.floor(x / (CARD.w + CARD.gap))));
+    if (idx === ui.drag.i) return;
+    const a = list.slice(); a.splice(idx, 0, a.splice(ui.drag.i, 1)[0]); list.splice(0, list.length, ...a); setList(a);
+    const card = strip.children[ui.drag.i]; strip.removeChild(card); strip.insertBefore(card, strip.children[idx] || null);   // seule la carte bouge : le geste continue
+    [...strip.children].forEach((c, k) => { c.dataset.i = k; c.querySelector(".no").textContent = "canal " + (k + 1); });
+    ui.drag = { i: idx, moved: true };
+  });
+  const dend = () => { if (!ui.drag) return; const was = ui.drag; ui.drag = null; ui.chg = was.moved ? null : (ui.chg === was.i ? null : was.i); ui.add = false; rerender(); };
+  strip.addEventListener("pointerup", dend); strip.addEventListener("pointercancel", dend);
+  wrap.append(strip);
+  if (ui.chg !== null && ui.chg < list.length) {
+    const k = ui.chg;
+    const pop = typeMenu(list[k], t => { const a = list.slice(); a[k] = t; setList(a); ui.chg = null; rerender(); }, () => { ui.chg = null; rerender(); }, `Changer le canal ${k + 1}`);
+    const pe = pop.querySelector(".pop"); pe.style.left = (CARD.pad + k * (CARD.w + CARD.gap)) + "px"; wrap.append(pop);
+    // pas la place en dessous (bas d'une fenetre) : le menu s'ouvre au-dessus des cartes
+    setTimeout(() => { const box = pe.closest("dialog") || document.documentElement, lim = box.getBoundingClientRect().bottom;
+      if (pe.getBoundingClientRect().bottom > Math.min(lim, innerHeight) - 8) { pe.style.top = "auto"; pe.style.bottom = "calc(100% + 6px)"; } }, 0);
+  }
+  root.append(wrap);
+  if (ui.focus !== null) { const f = ui.focus; ui.focus = null; setTimeout(() => { const b = strip.querySelectorAll(".md-chan .init")[f]; if (b) b.focus(); }, 0); }
+  return root;
+}
+
 // liste de types de canal avec recherche (nouveau canal, ou changement de type d'un canal)
 function typeMenu(current, onPick, onClose, title) {
   const box = el("div", { class: "typemenu" }, el("div", { class: "backdrop", onclick: onClose }));
@@ -140,8 +157,9 @@ function typeMenu(current, onPick, onClose, title) {
   const q = el("input", { type: "search", placeholder: "Chercher…", "aria-label": "Chercher un type de canal" }), listEl = el("div", { class: "opts2" });
   const fill = () => {
     listEl.innerHTML = ""; const v = q.value.trim().toLowerCase();
-    const types = CH_TYPES.filter(([k, n]) => !v || n.toLowerCase().includes(v) || k.toLowerCase() === v);
-    for (const [k, n] of types) listEl.append(el("button", { type: "button", onclick: () => onPick(k) }, el("i", { class: k === "0" ? "empty" : "" }, chInit(k)), el("span", { class: "grow" }, n), current === k ? el("b", { class: "attn" }, "✓") : null));
+    const types = CH_TYPES.filter(([k, n]) => !v || n.toLowerCase().includes(v) || k.toLowerCase() === v || (CH_HELP[k] || "").toLowerCase().includes(v));
+    for (const [k, n] of types) listEl.append(el("button", { type: "button", onclick: () => onPick(k) }, el("i", { class: k === "0" ? "empty" : "" }, chInit(k)),
+      el("span", { class: "grow" }, n, el("small", { class: "hint", style: "display:block" }, CH_HELP[k] || "")), current === k ? el("b", { class: "attn" }, "✓") : null));
     if (!types.length) listEl.append(el("span", { class: "hint" }, "Aucun canal."));
   };
   q.oninput = fill; fill();
@@ -158,7 +176,12 @@ function libGet(url) {
   return libCache.get(url);
 }
 const libLabel = f => f.maker + " " + f.name;
-const libCounts = f => f.counts.length ? f.counts.join(" · ") + (f.counts.length === 1 && f.counts[0] === 1 ? " canal" : " canaux") : "";
+// « 1 · 4 canaux », ou « 3 à 20 canaux » quand il y a beaucoup de modes
+const libCounts = f => !f.counts.length ? "" : (f.counts.length > 3 ? `${f.counts[0]} à ${f.counts[f.counts.length - 1]}` : f.counts.join(" · ")) + (f.counts.length === 1 && f.counts[0] === 1 ? " canal" : " canaux");
+const pilotable = mo => chList(mo.layout).some(t => t !== "0");
+// mode propose d'office : celui du nombre de canaux filtre, sinon le premier qu'on sait piloter
+const bestMode = (fix, want) => { const ok = i => pilotable(fix.modes[i]); const byCh = fix.modes.findIndex((x, i) => want && chList(x.layout).length === want && ok(i));
+  return byCh >= 0 ? byCh : Math.max(0, fix.modes.findIndex((x, i) => ok(i))); };
 // canaux d'un mode de la bibliotheque : la lettre Damogran et le nom d'origine (les canaux non pilotes restent visibles)
 function libChannels(mode) {
   const box = el("div", { class: "lib-chans" });
@@ -209,8 +232,9 @@ function libraryPanel(m) {
 }
 
 // nouveau modele : bibliotheque, partir de zero, ou copier un modele
-function newModelDialog() {
-  const st = { tab: "ofl", q: "", ch: "", cat: "", res: null, err: "", fix: null, mode: 0, zName: "", zList: [], copy: (draft.models[0] || {}).id, cats: null };
+// opts.onCreate(m) : appele avec le modele cree (ex. depuis « Ajouter des projecteurs », qui reste ouvert dessous)
+function newModelDialog(opts = {}) {
+  const st = { tab: "ofl", q: "", ch: "", cat: "", res: null, err: "", fix: null, mode: 0, zName: "", zList: [], zUi: { drag: null, chg: null, add: false, focus: null }, copy: (draft.models[0] || {}).id, cats: null };
   let qt = null, seq = 0;
   const search = async d => {
     const my = ++seq;
@@ -226,59 +250,85 @@ function newModelDialog() {
     st.err = "";
     try {
       st.fix = await libGet("/api/ofl?key=" + encodeURIComponent(f.key));
-      const want = +st.ch; st.mode = Math.max(0, want ? st.fix.modes.findIndex(x => chList(x.layout).length === want) : 0);
+      st.mode = bestMode(st.fix, +st.ch);
     } catch (e) { st.err = e.message || "modèle illisible"; }
     if (d.dlg.isConnected) d.redraw();
   };
-  libGet("/api/ofl?categories=1").then(r => { st.cats = r.categories; }).catch(() => { });
-  openDlg("add", (box, d) => {
+  const dlg = openDlg("add lib", (box, d) => {
     box.append(dlgHead("Nouveau modèle", "", d));
     box.append(tabsBar("Point de départ", [["ofl", "Bibliothèque"], ["zero", "Partir de zéro"], ["copy", "Copier un modèle"]], st.tab, k => { st.tab = k; d.redraw(); }));
     let nb = [], nname = "", nsource = null;
     if (st.tab === "ofl") {
-      const q = el("input", { type: "search", placeholder: "Marque, modèle ou type : ETC, SlimPAR, lyre…", "aria-label": "Chercher un modèle" }); q.value = st.q;
-      q.oninput = () => { st.q = q.value; clearTimeout(qt); qt = setTimeout(() => search(d), 120); };
+      const q = el("input", { type: "search", placeholder: "Marque ou modèle : ETC, SlimPAR, EDX…", "aria-label": "Chercher un modèle", autocomplete: "off", autofocus: "" }); q.value = st.q;
+      q.oninput = () => { st.q = q.value; st.sel = 0; st.qFocus = true; clearTimeout(qt); qt = setTimeout(() => search(d), 120); };
+      // clavier : fleches pour parcourir les resultats, Entree pour ouvrir le modele surligne
+      q.onkeydown = e => {
+        const list = (st.res && st.res.results) || [];
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!list.length) return; st.sel = Math.max(0, Math.min(list.length - 1, (st.sel || 0) + (e.key === "ArrowDown" ? 1 : -1))); d.redraw(); }
+        else if (e.key === "Enter" && list[st.sel || 0]) { e.preventDefault(); pickFix(d, list[st.sel || 0]); }
+      };
+      // le redessin retire l'ancienne saisie (ce n'est pas un vrai depart du focus) : seul un clic ailleurs compte
+      q.onfocus = () => { st.qFocus = true; }; q.onblur = e => { if (e.relatedTarget) st.qFocus = false; };
       const ch = el("select", { "aria-label": "Nombre de canaux" }, el("option", { value: "" }, "Canaux : tous"));
       for (let n = 1; n <= 24; n++) ch.append(el("option", { value: String(n) }, n + (n === 1 ? " canal" : " canaux")));
-      ch.value = st.ch; ch.onchange = () => { st.ch = ch.value; search(d); };
+      ch.value = st.ch; ch.onchange = () => { st.ch = ch.value; search(d); if (st.fix) { st.mode = bestMode(st.fix, +st.ch); } };
       const cat = el("select", { "aria-label": "Type de projecteur" }, el("option", { value: "" }, "Type : tous"));
-      for (const c of st.cats || []) cat.append(el("option", { value: c.id }, `${c.name} (${c.count})`));
+      for (const c of st.cats || []) cat.append(el("option", { value: c.id }, c.name));
       cat.value = st.cat; cat.onchange = () => { st.cat = cat.value; search(d); };
       box.append(el("div", { class: "lib-search" }, q, ch, cat));
-      const left = el("div", { class: "grow" }), res = el("div", { class: "pick" });
+
+      // gauche : resultats (ou, sans recherche, des points de depart)
+      const left = el("div", { class: "lib-col" }), res = el("div", { class: "lib-results", role: "listbox", "aria-label": "Modèles trouvés" });
       if (st.res) {
-        left.append(el("span", { class: "hint" }, !st.res.total ? "Aucun modèle. Essaie un autre mot, moins de filtres, ou pars de zéro."
-          : st.res.total > st.res.results.length ? `${st.res.total} modèles, les ${st.res.results.length} premiers : précise la recherche.` : plural(st.res.total, "modèle", "modèles")));
-        for (const f of st.res.results) res.append(el("button", { type: "button", "aria-pressed": String(!!st.fix && st.fix.key === f.key), onclick: () => pickFix(d, f) },
-          el("span", { class: "grow" }, el("b", {}, f.name), el("small", {}, [f.maker, ...f.categories].join(" · "))), el("span", { class: "code" }, libCounts(f))));
-      } else left.append(el("span", { class: "hint" }, `Bibliothèque Open Fixture Library, sur ce PC (pas besoin d'Internet).`));
-      left.append(res);
-      const right = el("div", { class: "grow lib-detail" });
+        left.append(el("span", { class: "hint" }, !st.res.total ? "Aucun modèle. Essaie un autre mot, retire un filtre, ou pars de zéro."
+          : st.res.total > st.res.results.length ? `${st.res.total} modèles : les ${st.res.results.length} premiers. Précise la recherche.` : plural(st.res.total, "modèle", "modèles")));
+        st.res.results.forEach((f, i) => res.append(el("button", { type: "button", role: "option", class: "lib-item" + (i === (st.sel || 0) ? " hi" : ""), "aria-selected": String(!!st.fix && st.fix.key === f.key), onclick: () => { st.sel = i; pickFix(d, f); } },
+          el("span", { class: "nm" }, f.name), el("span", { class: "mk" }, [f.maker, ...f.categories].join(" · ")), el("span", { class: "ct" }, libCounts(f)))));
+      } else {
+        left.append(el("span", { class: "hint" }, "646 projecteurs, sur ce PC : pas besoin d'Internet. Tape une marque ou un modèle, ou pars d'un type :"));
+        const starts = el("div", { class: "lib-starts" });
+        for (const c of (st.cats || []).slice(0, 8)) starts.append(el("button", { class: "chipbtn", type: "button", onclick: () => { st.cat = c.id; search(d); } }, `${c.name} · ${c.count}`));
+        left.append(starts);
+      }
+      if (st.res) left.append(res);
+
+      // droite : le modele choisi, chaque mode avec ses canaux (on voit tout avant de choisir)
+      const right = el("div", { class: "lib-col lib-detail" });
       if (st.err) right.append(el("span", { class: "warn" }, st.err));
       else if (st.fix) {
-        const modes = el("div", { class: "pick" });
-        right.append(el("b", {}, libLabel(st.fix)), el("span", { class: "hint" }, "Le mode choisi sur le projecteur (son nombre de canaux) :"), modes);
-        st.fix.modes.forEach((mo, i) => modes.append(el("button", { type: "button", "aria-pressed": String(st.mode === i), onclick: () => { st.mode = i; d.redraw(); } },
-          el("span", { class: "grow" }, mo.name), el("span", { class: "code" }, chCode(mo.layout)))));
+        right.append(el("div", { class: "lib-title" }, el("b", {}, st.fix.name), el("span", { class: "hint" }, [st.fix.maker, ...st.fix.categories].join(" · "))),
+          el("span", { class: "hint" }, st.fix.modes.length > 1 ? "Choisis le mode réglé sur le projecteur (son nombre de canaux) :" : "Un seul mode :"));
+        const modes = el("div", { class: "lib-modes", role: "radiogroup", "aria-label": "Mode" });
+        st.fix.modes.forEach((mo, i) => {
+          const ok = pilotable(mo), n = chList(mo.layout).length;
+          modes.append(el("button", { type: "button", role: "radio", class: "lib-mode" + (ok ? "" : " none"), "aria-checked": String(st.mode === i), onclick: () => { st.mode = i; d.redraw(); } },
+            el("span", { class: "mh" }, el("b", {}, mo.name), el("span", { class: "hint" }, ok ? plural(n, "canal", "canaux") : "rien de pilotable")),
+            n <= 24 ? libChannels(mo) : el("span", { class: "code" }, chCode(mo.layout).slice(0, 60) + "…")));
+        });
+        right.append(modes);
         const mo = st.fix.modes[st.mode];
-        if (mo) {
-          right.append(libChannels(mo));
-          if (chList(mo.layout).includes("0")) right.append(el("span", { class: "hint" }, "Les canaux « – » (strobe, zoom…) ne sont pas pilotés : ils restent à zéro."));
-          nb = chList(mo.layout); nname = libLabel(st.fix) + (st.fix.modes.length > 1 ? " · " + mo.name : ""); nsource = { ofl: st.fix.key, mode: mo.name };
+        if (mo && pilotable(mo)) {
+          const lay = chList(mo.layout);
+          if (lay.length > 1 && lay.every(t => t === "D"))   // bloc gradateur : chaque voie est un projecteur a part
+            right.append(el("p", { class: "note" }, `Gradateur ${lay.length} voies : chaque voie allume une lampe différente. Choisis plutôt le mode 1 canal (s'il existe) ou crée un modèle « 1 canal : D », puis ajoute un projecteur par voie.`));
+          nb = lay; nname = libLabel(st.fix) + (st.fix.modes.length > 1 ? " · " + mo.name : ""); nsource = { ofl: st.fix.key, mode: mo.name };
         }
-      } else right.append(el("div", { class: "empty-note" }, "Choisis un modèle à gauche, puis son mode."));
-      box.append(el("div", { class: "two" }, left, right));
-      if (!st.focused) { st.focused = true; setTimeout(() => q.focus(), 0); }
+      } else right.append(el("div", { class: "empty-note" }, "Choisis un modèle à gauche : ses modes et leurs canaux s'affichent ici."));
+      box.append(el("div", { class: "two lib-two" }, left, right));
+      // la fenetre se redessine a chaque resultat : la saisie garde le focus et le curseur
+      if (!st.focused || st.qFocus) { st.focused = true; q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+      const hi = res.querySelector(".hi"); if (hi) hi.scrollIntoView({ block: "nearest" });
     } else if (st.tab === "zero") {
-      const nm = el("input", { type: "text", placeholder: "Mon projecteur", "aria-label": "Nom du modèle" }); nm.value = st.zName; nm.oninput = () => { st.zName = nm.value; };
-      const cur = el("div", { class: "zlist" });
-      st.zList.forEach((t, i) => cur.append(el("button", { type: "button", "aria-label": "Retirer " + chName(t), onclick: () => { st.zList.splice(i, 1); d.redraw(); } }, chInit(t))));
-      if (!st.zList.length) cur.append(el("span", { class: "hint" }, "Ajoute un canal."));
-      const opts = el("div", { class: "opts" });
-      for (const [k, n] of CH_TYPES) opts.append(el("button", { class: "btn sm", type: "button", "aria-label": "Ajouter " + n, onclick: () => { st.zList.push(k); d.redraw(); } }, "+ " + chInit(k)));
-      box.append(el("label", { class: "lbl" }, "Nom du modèle", nm), cur, opts);
+      // a la main : les canaux dans l'ordre du projecteur (canal 1, 2...), chacun nomme en clair
+      const nm = el("input", { type: "text", placeholder: "Ex. PAR LED de la salle", "aria-label": "Nom du modèle" }); nm.value = st.zName; nm.oninput = () => { st.zName = nm.value; };
+      box.append(el("label", { class: "lbl" }, "Nom du modèle", nm));
+      const presets = el("div", { class: "zpresets" }, el("span", { class: "hint" }, "Départs courants :"));
+      for (const [label, lay] of [["Gradateur (1)", "D"], ["RVB (3)", "R,G,B"], ["Dimmer + RVB (4)", "D,R,G,B"], ["RVB + Blanc (4)", "R,G,B,W"], ["Dimmer + RVB + strobe (5)", "D,R,G,B,0"], ["RVB + Blanc + Ambre + UV (6)", "R,G,B,W,A,U"]])
+        presets.append(el("button", { class: "chipbtn", type: "button", onclick: () => { st.zList = chList(lay); d.redraw(); } }, label));
+      box.append(presets);
+      box.append(el("span", { class: "hint" }, "Les canaux dans l'ordre de la notice du projecteur (canal 1, puis 2…). Tu pourras les modifier ensuite dans Modèles."));
+      box.append(el("div", { class: "md-card flat" }, channelEditor(st.zUi, st.zList, a => { st.zList = a; }, () => d.redraw())));
       nb = st.zList; nname = st.zName.trim() || "Nouveau modèle";
-      if (nb.some(t => t !== "0")) box.append(el("span", { class: "hint" }, "Une fois créé, la bibliothèque te proposera les modèles qui ont ces canaux."));
     } else {
       const pick = el("div", { class: "pick" });
       for (const x of draft.models) pick.append(el("button", { type: "button", "aria-pressed": String(st.copy === x.id), onclick: () => { st.copy = x.id; d.redraw(); } }, el("span", { class: "grow" }, x.name), el("span", { class: "code" }, chCode(x.layout))));
@@ -286,13 +336,18 @@ function newModelDialog() {
       const src = draft.models.find(x => x.id === st.copy); if (src) { nb = chList(src.layout); nname = "Copie de " + src.name; nsource = src.source || null; }
     }
     const okc = nb.some(t => t !== "0");
-    box.append(el("div", { class: "row" }, el("span", { class: "grow hint" }, okc ? `Modèle « ${nname} » : ${nb.map(chInit).join(" ")}` : "Il faut au moins un vrai canal (pas seulement « Vide »)."),
+    const why = st.tab === "ofl" ? (st.fix ? "Ce mode n'a aucun canal que Damogran sait piloter : choisis-en un autre." : "Choisis un modèle et son mode.")
+      : st.tab === "zero" ? "Ajoute au moins un canal que Damogran pilote (pas seulement « Vide »)." : "Choisis le modèle à copier.";
+    box.append(el("div", { class: "row lib-foot" }, el("span", { class: "grow hint" }, okc ? `Créera « ${nname} » : ${nb.map(chInit).join(" ")}` : why),
       el("button", { class: "btn", type: "button", onclick: () => d.close() }, "Annuler"),
       el("button", { class: "btn primary", type: "button", "aria-disabled": String(!okc), style: okc ? null : "opacity:.4", onclick: () => {
         if (!okc) return;
         const m = { id: newId("m"), name: nname.slice(0, 80), layout: nb.join(",") }; if (nsource) m.source = Object.assign({}, nsource);
-        draft.models.push(m); modelSel = m.id; d.close(); showPane("models"); renderModels();
-      } }, "Créer")));
+        draft.models.push(m); d.close();
+        if (opts.onCreate) opts.onCreate(m); else { modelSel = m.id; showPane("models"); renderModels(); }
+      } }, opts.onCreate ? "Créer et choisir" : "Créer")));
     d.onclose = () => clearTimeout(qt);
   });
+  // les types arrivent apres le premier affichage : on redessine pour montrer les raccourcis
+  libGet("/api/ofl?categories=1").then(r => { st.cats = r.categories; if (dlg.dlg.isConnected) dlg.redraw(); }).catch(() => { });
 }
