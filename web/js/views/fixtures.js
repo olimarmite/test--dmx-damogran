@@ -281,7 +281,7 @@ function addDialog() {
       devs.forEach(x => {
         const key = x.universe + "/" + x.address, patched = draft.fixtures.some(f => f.universe === x.universe && f.address === x.address), on = st.net.has(key);
         list.append(el("button", { type: "button", role: "checkbox", "aria-checked": String(on), disabled: patched, onclick: () => { on ? st.net.delete(key) : st.net.add(key); d.redraw(); } },
-          el("span", { class: "tick" + (on ? " on" : "") }, on ? "✓" : ""), el("span", { class: "grow" }, el("b", {}, [x.label, x.model].filter(Boolean).join(" · ") || x.uid), el("small", {}, `Univers ${x.universe} · adresse ${x.address} · ${x.personality_name || x.footprint + " canaux"}${patched ? " · déjà dans la liste" : ""}`)),
+          el("span", { class: "tick" + (on ? " on" : "") }, on ? "✓" : ""), el("span", { class: "grow" }, el("b", {}, [x.label, x.model].filter(Boolean).join(" · ") || x.uid), el("small", {}, `Univers ${x.universe} · adresse ${x.address} · ${x.personality_name || x.footprint + " canaux"}${x.ofl ? " · bibliothèque : " + x.ofl.maker + " " + x.ofl.name : ""}${patched ? " · déjà dans la liste" : ""}`)),
           el("span", { class: "code" }, chCode(x.layout || ""))));
       });
       box.append(list);
@@ -292,7 +292,7 @@ function addDialog() {
             if (!st.net.has(x.universe + "/" + x.address)) continue;
             const lay = x.layout || Array(x.footprint).fill("0").join(",");
             let m = draft.models.find(k => chKey(k.layout) === chKey(lay));
-            if (!m) { m = { id: newId("m"), name: [x.manufacturer, x.model].filter(Boolean).join(" ") || "Modèle " + x.footprint + " canaux", layout: lay }; draft.models.push(m); }
+            if (!m) { m = { id: newId("m"), name: (x.ofl ? x.ofl.maker + " " + x.ofl.name : [x.manufacturer, x.model].filter(Boolean).join(" ")) || "Modèle " + x.footprint + " canaux", layout: lay }; draft.models.push(m); }
             const f = { id: newId("f"), name: x.label || x.model || "Projecteur " + x.address, universe: x.universe, address: x.address, layout: m.layout, model: m.id, groups: [], pos: [clamp01(0.06 + 0.12 * ((draft.fixtures.length) % 8)), 0.9] };
             draft.fixtures.push(f); added.push(f.id);
           }

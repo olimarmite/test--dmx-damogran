@@ -58,6 +58,14 @@ class Normalize(unittest.TestCase):
         self.assertEqual(layout_key("D, R,G"), layout_key("d,r,g"))
 
 
+class ModelSource(unittest.TestCase):
+    def test_library_source_kept_and_cleaned(self):
+        from app.config import clean_model
+        self.assertEqual(clean_model({"id": "m1", "layout": "D", "source": {"ofl": "etc/colorsource-spot", "mode": "Direct"}})["source"],
+                         {"ofl": "etc/colorsource-spot", "mode": "Direct"})
+        self.assertNotIn("source", clean_model({"id": "m1", "layout": "D", "source": {"ofl": "../x"}}))
+
+
 class Remote(unittest.TestCase):
     def test_mode_and_cleaning(self):
         r = clean_remote({"on": 1, "id": "abc def", "key": "k<>", "page": "javascript:x", "mode": "data"})

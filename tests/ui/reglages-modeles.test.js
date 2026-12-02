@@ -1,4 +1,4 @@
-// Reglages > Modeles : cartes, changement de type, + Canal, test, nouveau modele (dont Open Fixture Library, reseau reel)
+// Reglages > Modeles : cartes, changement de type, + Canal, test, nouveau modele, bibliotheque (embarquee, sans Internet)
 // usage : node tests/ui/reglages-modeles.test.js [dossier de l'application]
 const H = require('./harness');
 const { chromium } = require('playwright');
@@ -40,20 +40,27 @@ const cfg = async () => (await (await fetch(`http://127.0.0.1:${T.port}/api/stat
   await pg.fill('dialog[open] input[type=text]', 'Mon PAR'); await pg.click('dialog[open] .opts button[aria-label="Ajouter Dimmer"]'); await pg.click('dialog[open] .opts button[aria-label="Ajouter Rouge"]');
   await pg.click('dialog[open] button:has-text("Créer")'); await sleep(400);
   ok((await pg.locator('.md-row').count()) === 2, 'modele cree');
-  // Open Fixture Library (reseau reel)
-  await pg.click('text=+ Nouveau modèle');
-  await pg.fill('dialog[open] input[type=search]', 'colorsource'); await pg.press('dialog[open] input[type=search]', 'Enter'); await sleep(4000);
-  const res = await pg.locator('dialog[open] .pick button').count();
-  if (res > 0) {
-    await pg.locator('dialog[open] .pick button:has-text("ColorSource Spot")').first().click(); await sleep(4000);
-    console.log('ERRS', errs.join(' | ')); console.log('DBG', (await pg.locator('dialog[open]').innerText()).replace(/\n/g,' | ').slice(0,500));
-    ok((await pg.locator('dialog[open] .two .pick button').count()) >= 2, 'OFL : modes affiches');
-    await pg.locator('dialog[open] .two .pick button:has-text("Direct")').click(); await sleep(200);
-    await pg.click('dialog[open] button:has-text("Créer")'); await sleep(400);
-    ok((await pg.locator('.md-row').count()) === 3, 'modele OFL cree');
-  } else console.log('INFO OFL injoignable : ' + await pg.locator('dialog[open] .warn').textContent().catch(() => '?'));
+  // bibliotheque : suggestions pour un modele fait a la main (D,R,G,B,L,0 = ETC ColorSource, mode Direct)
+  // (le modele selectionne est « Mon PAR », qui vient d'etre cree)
+  await pg.evaluate(() => { const m = draft.models.find(x => x.id === modelSel); setModelLayout(m, ['D', 'R', 'G', 'B', 'L', '0']); renderModels(); }); await sleep(800);
+  const sug = await pg.locator('.md-lib').innerText();
+  ok(/exactement ces canaux/.test(sug) && /ColorSource Spot/.test(sug), 'suggestion : ColorSource Spot pour D,R,G,B,L,0');
+  const nameBefore = await pg.evaluate(() => draft.models.find(x => x.id === modelSel).name);
+  await pg.locator('.md-lib .lib-row', { hasText: 'ColorSource Spot' }).first().locator('button').click(); await sleep(800);
+  const linked = await pg.evaluate(() => draft.models.find(x => x.id === modelSel));
+  ok(linked.source && linked.source.ofl === 'etc/colorsource-spot' && linked.name === nameBefore, 'Lier : source notee, nom garde');
+  ok(/Intensity/.test(await pg.locator('.md-lib').innerText()), 'modele lie : noms des canaux de la bibliotheque');
+  // recherche : faute de frappe, filtre nombre de canaux, modes avec leurs noms
+  await pg.click('text=+ Nouveau modèle'); await sleep(300);
+  await pg.fill('dialog[open] input[type=search]', 'colour souce'); await sleep(700);
+  await pg.selectOption('dialog[open] .lib-search select >> nth=0', '6'); await sleep(700);
+  ok(await pg.locator('dialog[open] .pick button', { hasText: 'ColorSource Spot' }).count() >= 1, 'recherche tolerante (faute de frappe) + filtre 6 canaux');
+  await pg.locator('dialog[open] .pick button', { hasText: 'ColorSource Spot' }).first().click(); await sleep(600);
+  ok(/Direct/.test(await pg.locator('dialog[open] .lib-detail').innerText()) && await pg.locator('dialog[open] .lib-ch').count() === 6, 'modes et canaux nommes (mode 6 canaux preselectionne)');
+  await pg.click('dialog[open] button:has-text("Créer")'); await sleep(400);
+  ok((await pg.locator('.md-row').count()) === 3, 'modele de la bibliotheque cree');
   await pg.click('#mdPane button:has-text("Enregistrer")'); await sleep(900);
-  const c = await cfg(); ok(c.models.length >= 2 && c.fixtures.every(f => c.models.find(m => m.id === f.model).layout === f.layout), 'enregistre : modeles et layouts coherents ' + JSON.stringify(c.models.map(m => m.layout)));
+  const c = await cfg(); ok(c.models.some(m => m.source && m.source.ofl === 'etc/colorsource-spot') && c.models.length >= 2 && c.fixtures.every(f => c.models.find(m => m.id === f.model).layout === f.layout), 'enregistre : modeles et layouts coherents ' + JSON.stringify(c.models.map(m => m.layout)));
   const m1 = c.models.find(m => m.id === c.fixtures[0].model); ok(m1.layout === 'R,G,D,B,L,A,U' || m1.layout.startsWith('R,G,D'), 'layout du modele modifie applique aux projecteurs: ' + c.fixtures[0].layout);
   ok(errs.length === 0, 'aucune erreur JS ' + errs.join(' | '));
   await b.close(); await T.finish();

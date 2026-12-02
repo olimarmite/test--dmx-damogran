@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import time
 from http.server import BaseHTTPRequestHandler
 
 from urllib.parse import parse_qs, urlparse
@@ -55,14 +56,42 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _events(self):
+        """Etat pousse en direct (Server-Sent Events) : envoye des qu'il change, 20 fois par seconde au plus.
+        Les onglets Damogran l'ecoutent au lieu d'interroger chaque seconde ; ils relaient aux telephones."""
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        last, quiet = None, 0.0
+        try:
+            while True:
+                body, sig = self.engine.snapshot_json(with_sig=True)
+                if sig != last or quiet >= 1.0:   # un changement, ou au moins une fois par seconde (compteur de paquets)
+                    self.wfile.write(b"data: " + body + b"\n\n")
+                    self.wfile.flush()
+                    last, quiet = sig, 0.0
+                time.sleep(0.05)
+                quiet += 0.05
+        except (OSError, ValueError):   # onglet ferme
+            return
+
     def do_GET(self):
         url = urlparse(self.path)
-        if url.path == "/api/ofl":   # Open Fixture Library (reglages > modeles) : ?q=... ou ?key=...
-            q = parse_qs(url.query)
+        if url.path == "/api/ofl":   # bibliotheque de modeles (reglages > modeles), embarquee : voir app/ofl.py
+            q = {k: v[0] for k, v in parse_qs(url.query).items()}
             try:
-                self._send(200, ofl.fixture(q["key"][0]) if "key" in q else {"results": ofl.search((q.get("q") or [""])[0])})
+                if "key" in q:
+                    res = ofl.fixture(q["key"])
+                elif "suggest" in q:   # modeles de la bibliotheque qui ont ces canaux
+                    res = ofl.suggest(q["suggest"])
+                elif "categories" in q:
+                    res = {"categories": ofl.categories()}
+                else:
+                    res = ofl.search(q.get("q", ""), q.get("channels"), q.get("category"))
+                self._send(200, res)
             except ofl.OflError as e:
-                self._send(502, {"error": str(e)})
+                self._send(500, {"error": str(e)})
             return
         if url.path == "/remote/mini.html":   # client autonome de la telecommande (voir remote.js : lien data:)
             with open(os.path.join(REMOTE_DIR, "mini.html"), "rb") as f:
@@ -71,7 +100,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in ("/", "/index.html"):
             self._send(200, build_page(), "text/html; charset=utf-8")
         elif self.path == "/api/state":
-            self._send(200, self.engine.snapshot())
+            self._send(200, self.engine.snapshot_json())
+        elif self.path == "/api/events":
+            self._events()
         else:
             self._send(404, {"error": "not found"})
 

@@ -1,0 +1,92 @@
+  /* ---- telephone (body.phone, voir js/views/mobile.js) : tout au pouce, rien qui change la lumiere en defilant ----
+     bas de l'ecran : Blackout + Lumiere generale, puis les onglets ; les spots coches se reglent dans un tiroir fixe */
+  .p-only { display: none !important; }
+  body.phone { --tabs-h: 56px; --dock-h: 68px; --safe-b: env(safe-area-inset-bottom, 0px); --bottom: calc(var(--tabs-h) + var(--dock-h) + var(--safe-b)); }
+  body.phone .p-only { display: flex !important; }
+  body.phone #settingsLink { display: none !important; }
+  body.phone main { padding-bottom: calc(var(--bottom) + var(--s-4)); }
+
+  /* onglets, tout en bas */
+  body.phone nav.views { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0;
+    height: calc(var(--tabs-h) + var(--safe-b)); padding-bottom: var(--safe-b); box-sizing: border-box; background: var(--band); border-top: 1px solid var(--line-2); }
+  body.phone nav.views a { justify-content: center; padding: 0; min-height: var(--tabs-h); font-size: 15px; border-bottom: 0; }
+  body.phone nav.views a[aria-current="page"] { color: var(--amber); box-shadow: inset 0 3px 0 var(--amber); }
+  body.phone header { justify-content: flex-end; min-height: 32px; padding-top: max(var(--s-1), env(safe-area-inset-top, 0px)); padding-bottom: 0; }
+
+  /* Blackout + Lumiere generale : au-dessus des onglets, sur tous les ecrans (un espace les separe des onglets) */
+  body.phone .band { display: block !important; position: static; background: transparent; box-shadow: none; }
+  body.phone:not([data-view="ambiances"]) .band .show, body.phone:not([data-view="ambiances"]) .band .band-sub { display: none; }
+  body.phone .safety { position: fixed; left: 0; right: 0; bottom: calc(var(--tabs-h) + var(--safe-b)); z-index: 40; height: var(--dock-h); box-sizing: border-box;
+    display: flex; align-items: center; gap: var(--s-3); padding: 0 var(--s-4) var(--s-2); background: var(--band); }
+  body.phone .gm { flex: 1; width: auto; display: grid; grid-template-columns: minmax(0, 1fr) 52px; grid-template-rows: auto auto; row-gap: 0; }
+  body.phone .gm .label { font-size: var(--t-xs); color: var(--ink-2); }
+  body.phone .gm input { height: 40px; touch-action: pan-y; }
+  body.phone .gm .num { font-size: var(--t-md); }
+  body.phone .blackout { min-height: 52px; min-width: 112px; font-size: var(--t-sm); }
+
+  /* Ambiances : GO et la liste ; les selects de transition et d'effet en bas de page */
+  body.phone[data-view="ambiances"] .band-in { padding-bottom: 0; }
+  body.phone .band-sub input[type=range] { touch-action: pan-y; }
+
+  /* Spots : des lignes, un toucher coche ; pas de fader dans ce qui defile */
+  body.phone .cards { grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
+  body.phone .card { flex-direction: row; }
+  body.phone .card .toggle { flex-direction: row; align-items: center; gap: var(--s-3); width: 100%; min-height: 64px; padding: var(--s-2) var(--s-3); }
+  body.phone .card .swatch { width: 48px; height: 48px; flex: none; margin: 0; border-radius: 10px; }
+  body.phone .card .swatch .box { top: auto; bottom: -6px; right: -6px; left: auto; }
+  body.phone .card .who { padding: 0; min-width: 0; }
+  body.phone .card .minis { display: none; }
+  body.phone .selbar-m { position: sticky; top: 0; }
+  body.phone .sechead h2 { font-size: var(--t-lg); }
+  body.phone .groupbar { position: sticky; top: 52px; z-index: 14; background: var(--ground); padding-bottom: var(--s-2); }
+  body.phone .groupbar button { min-height: 44px; }
+  body.phone.has-sel main { padding-bottom: calc(var(--bottom) + 58dvh); }
+
+  /* Plan : tient dans la largeur */
+  body.phone .plan { min-width: 0; padding: var(--s-2); }
+  body.phone .plan .vert { display: none; }
+  body.phone .plan .row a { display: none; }
+  body.phone .spot .disc { width: 44px; height: 44px; }
+  body.phone .spot .lb { font-size: 11px; max-width: 72px; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Tiroir des spots coches : fixe, il ne defile pas ; un onglet a la fois (Couleur, Blanc, Faders) */
+  body.phone .side { position: fixed; left: 0; right: 0; bottom: var(--bottom); z-index: 35; display: none; }
+  body.phone.has-sel .side { display: block; }
+  body.phone .tools { border-radius: 16px 16px 0 0; border: 0; border-top: 1px solid var(--line); box-shadow: 0 -12px 32px rgba(0,0,0,.6);
+    padding: var(--s-3) var(--s-4); gap: var(--s-3); max-height: calc(100dvh - var(--bottom) - 56px); overflow: hidden; overscroll-behavior: contain; touch-action: none; }
+  body.phone .tools .thead { gap: var(--s-3); }
+  body.phone .tools .thead .prev { width: 36px; height: 36px; }
+  body.phone .tools .eyebrow, body.phone .tools .names, body.phone .tools .why { display: none; }
+  body.phone .tools .title { font-size: var(--t-md); }
+  body.phone .tools .thead > div { flex: 1; min-width: 0; }
+  body.phone .sheet-close { margin-left: auto; }
+  body.phone .tools .body { gap: var(--s-3); }
+  body.phone .lumrow input { height: 40px; }
+  body.phone .sheet-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: 8px; background: var(--ground); }
+  body.phone .sheet-tabs button { min-height: 40px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); font: 500 var(--t-sm)/1 var(--legend); }
+  body.phone .sheet-tabs button[aria-selected="true"] { background: var(--raised); color: var(--ink); }
+  .sheet-tabs, .sheet-close { display: none; }
+  body.phone .sheet-tabs { display: grid; } body.phone .sheet-close { display: inline-flex; }
+  body.phone .tools details.sec > summary { display: none; }
+  body.phone .tools details.sec { border: 0; padding: 0; }
+  body.phone .tools[data-tab="color"] details.sec:not([data-sec="color"]),
+  body.phone .tools[data-tab="white"] details.sec:not([data-sec="white"]),
+  body.phone .tools[data-tab="fad"] details.sec:not([data-sec="fad"]) { display: none; }
+  body.phone .tools .inner { gap: var(--s-2); }
+  body.phone .sq { height: 112px; }
+  body.phone .hexrow { display: block; } body.phone .hexrow .lbl { display: none; }
+  body.phone .sws { width: 100%; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--s-1); justify-items: center; }
+  body.phone .sw span { display: none; }
+  body.phone .sw i { width: 36px; height: 36px; }
+  body.phone .tools #identify { display: none; }
+  body.phone .faders { flex-wrap: nowrap; justify-content: space-between; }
+
+  /* Outils (Reglages sur le telephone) */
+  .pt-pane { display: flex; flex-direction: column; gap: var(--s-3); }
+  .pt-pane h2 { margin: 0; font: 600 var(--t-xl)/1.1 var(--legend); }
+  .pt-pane .row { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+  .pt-list { display: flex; flex-direction: column; background: var(--surface); border-radius: var(--r-card); }
+  .pt-row { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line-2); min-height: 60px; }
+  .pt-row:last-child { border-bottom: 0; }
+  .pt-row b { display: block; font-weight: 500; } .pt-row small { display: block; font-size: var(--t-xs); color: var(--ink-2); }
+  .pt-row .btn { min-height: 44px; }

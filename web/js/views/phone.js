@@ -16,7 +16,7 @@ function loadScript([src, integrity]) {
     document.head.append(s);
   });
 }
-const RC_API = new Set(["/api/state", "/api/config", "/api/input", "/api/layout", "/api/midi", "/api/scene", "/api/discover"]);   // le telephone ne touche pas aux modeles, aux tests ni a l'Open Fixture Library
+const RC_API = new Set(["/api/state", "/api/config", "/api/input", "/api/layout", "/api/midi", "/api/scene", "/api/discover", "/api/test"]);   // le telephone ne touche pas a la bibliotheque de modeles ; /api/test : Outils > Tester (s'arrete seul 3 s apres la derniere valeur)
 const rcHost = !REMOTE && ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
 const rc = { id: "", peer: null, conns: new Set(), status: "", err: false, retry: null, qrUrl: null };
 const rcCfg = () => (config && config.remote) || {};
@@ -85,6 +85,21 @@ function rcWatchIce(c) {
   const poll = setInterval(async () => { if (!rc.conns.has(c) && c.peerConnection !== pc || pc.connectionState === "closed") return clearInterval(poll); rc.ice = await iceStats(pc); renderPhone(); }, 1000);
   pc.addEventListener("icecandidate", e => { if (!e.candidate || !e.candidate.type) return; const t = e.candidate.type, f = candFamily(e.candidate); (rc.cand[t] = rc.cand[t] || {})[f] = (rc.cand[t][f] || 0) + 1; renderPhone(); });
 }
+// etat en direct relaye aux telephones : au plus 10 fois par seconde, toujours le plus recent
+let rcPushRaw = null, rcPushTimer = null;
+function rcPush(raw) {
+  if (!rc.conns.size) return;
+  rcPushRaw = raw;
+  if (rcPushTimer) return;
+  const send = () => {
+    rcPushTimer = null;
+    if (!rcPushRaw) return;
+    for (const c of rc.conns) if (c.push && c.open) try { c.send({ t: "push", body: rcPushRaw }); } catch (e) { }
+    rcPushRaw = null;
+    rcPushTimer = setTimeout(() => { rcPushTimer = null; if (rcPushRaw) rcPush(rcPushRaw); }, 100);
+  };
+  send();
+}
 function rcAccept(c) {
   let ok = false;
   rcWatchIce(c);
@@ -98,7 +113,11 @@ function rcAccept(c) {
     if (!ok) {
       if (m.t !== "hello" || !rcCfg().key || m.k !== rcCfg().key) { c.send({ t: "denied" }); setTimeout(() => c.close(), 500); return; }
       ok = true; clearTimeout(kick); rc.conns.add(c); renderPhone();
-      c.send({ t: "welcome", html: await (await fetch("/")).text() });   // le telephone fait tourner cette meme interface
+      c.push = !!m.push;   // la page hebergee sait recevoir l'etat en direct ; le lien autonome interroge
+      // le telephone fait tourner cette meme interface ; si le serveur Damogran du PC est arrete, on le dit au lieu de se taire
+      let html = "";
+      try { const r = await fetch("/"); if (r.ok) html = await r.text(); } catch (e) { }
+      c.send(html ? { t: "welcome", html } : { t: "down" });
       return;
     }
     if (m.t !== "req") return;

@@ -51,7 +51,7 @@ function renderHeader() {
   $("secTitle").textContent = view === "plan" ? "Plan de scène" : "Spots";
   renderGroups();
   $("selAll").textContent = n ? "Tout décocher" : "Tout cocher";
-  $("gotoTools").hidden = n === 0 || !narrow.matches;   // sur telephone, le panneau est sous les cartes
+  $("gotoTools").hidden = n === 0 || !narrow.matches || isPhone();   // fenetre etroite sur PC : le panneau est sous les cartes (telephone : tiroir)
 }
 
 /* ---------- cartes des spots ---------- */
@@ -165,7 +165,7 @@ $("hex").onchange = e => {
 };
 for (const d of document.querySelectorAll("details.sec")) {   // sections pliees : on s'en souvient
   d.open = pref("sec." + d.dataset.sec, true);
-  d.addEventListener("toggle", () => setPref("sec." + d.dataset.sec, d.open));
+  d.addEventListener("toggle", () => { if (!d.dataset.phone) setPref("sec." + d.dataset.sec, d.open); });
 }
 for (const [k, label] of QUICK_WHITES) {
   const [r, g, b] = displayRgb(whiteVals(PREVIEW_LAYOUT, k));

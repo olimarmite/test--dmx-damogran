@@ -41,6 +41,12 @@ const { sleep, ok } = T;
   { const tp = await ctx.newPage(); await tp.goto('file://' + require('path').join(H.ROOT, 'remote', 'index.html') + '?p=damogran-abc&k=cle123'); await sleep(600);
     const l = await tp.evaluate(cs => { const c = {}; for (const x of cs) candCount(c, x); return candLine(c); }, cands);
     ok(l === fam, 'diagnostic telephone : meme resultat (' + l + ')'); await tp.close(); }
+  { const tp = await ctx.newPage(); await tp.goto('file://' + require('path').join(H.ROOT, 'remote', 'index.html') + '?p=damogran-abc&k=cle123'); await sleep(600);
+    const r = await tp.evaluate(() => ({ oui: ['104.28.42.18', '172.226.208.40', '2a09:bac2:347d:28aa::40d:34', '2a02:26f7:c9d0:6406:0:e000:0:14'].map(viaPrivateRelay), non: ['176.140.58.168', '82.67.251.12', '2a01:e0a:e0b:9680::1', '172.217.1.1'].map(viaPrivateRelay) }));
+    ok(r.oui.every(Boolean) && !r.non.some(Boolean), 'relais prive iCloud reconnu a son adresse (' + JSON.stringify(r) + ')');
+    await tp.evaluate(() => relayWarn());
+    ok(await tp.locator('#msgWarn').isVisible(), 'relais prive iCloud : message affiche');
+    await tp.close(); }
   // page telecommande hebergee : l'identifiant et la cle sont lus dans ?p=&k= (ou dans l'ancien #p=&k=), puis retires de l'adresse
   for (const [suffix, nom] of [['?p=damogran-abc&k=cle123', 'query'], ['#p=damogran-abc&k=cle123', 'fragment']]) {
     const rp = await ctx.newPage();

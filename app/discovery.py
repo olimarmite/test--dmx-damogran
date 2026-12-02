@@ -2,6 +2,7 @@
 import random
 import struct
 
+from . import ofl
 from .artnet import (OP_POLL, OP_POLL_REPLY, OP_RDM, OP_TOD_CONTROL, OP_TOD_DATA, OP_TOD_REQUEST,
                      PID_DEFAULT_SLOT_VALUE, PID_DEVICE_INFO, PID_DEVICE_LABEL, PID_MANUFACTURER_LABEL,
                      PID_MODEL_DESCRIPTION, PID_PERSONALITY_DESCRIPTION, PID_SLOT_INFO,
@@ -70,7 +71,7 @@ class Discovery:
                                          "manufacturer": "", "model": "", "label": "", "address": 0,
                                          "footprint": 0, "personality": 0, "personality_count": 0,
                                          "personality_name": "", "slots": None, "defaults": {},
-                                         "layout": "", "layout_sure": False, "error": ""}
+                                         "layout": "", "layout_sure": False, "error": "", "ofl": None}
         elif op == OP_RDM and len(data) > 24:
             self._rdm_reply(data[24:], now)
 
@@ -119,6 +120,11 @@ class Discovery:
             dev["footprint"] = struct.unpack(">H", pd[10:12])[0]
             dev["personality"], dev["personality_count"] = pd[12], pd[13]
             dev["address"] = struct.unpack(">H", pd[14:16])[0]
+            # fabricant (2 premiers octets de l'UID) + numero de modele : le modele exact dans la bibliotheque, si elle le connait
+            try:
+                dev["ofl"] = ofl.by_rdm(struct.unpack(">H", uid[:2])[0], struct.unpack(">H", pd[2:4])[0])
+            except ofl.OflError:
+                dev["ofl"] = None
             follow = [(PID_MANUFACTURER_LABEL, b""), (PID_MODEL_DESCRIPTION, b""), (PID_DEVICE_LABEL, b"")]
             if dev["personality"]:
                 follow.append((PID_PERSONALITY_DESCRIPTION, bytes([dev["personality"]])))

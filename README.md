@@ -31,8 +31,12 @@ Sous Linux, le port Art-Net 6454 n'a pas besoin de droits admin ; si un pare-feu
   des canaux ; un ordre « deviné » est à vérifier avec Identifier). MagicQ doit être fermé pendant la recherche.
 - **Modèles** : un modèle = les canaux d'un type de projecteur (D dimmer, R G B, L lime, W blanc, A ambre, U UV, – vide).
   Les cartes se glissent pour changer l'ordre, un clic change le type, **+ Canal** en ajoute. Tous les projecteurs d'un
-  modèle changent avec lui. **Nouveau modèle** : depuis l'**Open Fixture Library** (le PC de régie interroge
-  open-fixture-library.org, il faut Internet), de zéro, ou en copiant un modèle.
+  modèle changent avec lui. **Nouveau modèle** : depuis la **bibliothèque** (Open Fixture Library, 646 projecteurs,
+  embarquée : pas besoin d'Internet ; recherche par marque, nom ou type, tolérante aux accents et fautes de frappe,
+  filtre par nombre de canaux ; chaque canal affiché avec son nom d'origine), de zéro, ou en copiant un modèle.
+  Pour un modèle fait à la main, le panneau **Bibliothèque** propose les modèles qui ont les mêmes canaux (puis ceux
+  à un canal près) ; **Lier** affiche le nom de chaque canal sans rien changer d'autre. Un projecteur trouvé en RDM
+  est reconnu dans la bibliothèque quand elle connaît ses identifiants.
 - Les groupes servent à cocher d'un clic (barre au-dessus des spots et du plan). **Gérer** (dans la fiche) les renomme ou les supprime.
 
 ## Avant de couper MagicQ, relever dans MagicQ
@@ -107,6 +111,12 @@ l'appareil photo d'un téléphone (iPhone : « aucune donnée utilisable ») n'o
 l'envoyer au téléphone (message, AirDrop…) et le coller dans la barre d'adresse du navigateur. Pour scanner un QR code,
 utiliser la page hébergée.
 
+**Sur le téléphone**, l'interface est faite pour le pouce : Blackout et Lumière générale toujours en bas (la lumière
+générale ne bouge qu'en la glissant de côté, jamais d'un simple toucher), onglets Ambiances, Spots, Plan, Outils en dessous.
+Un toucher coche un spot ; les spots cochés se règlent dans un tiroir fixe (Couleur, Blanc, Faders) : rien de ce qui
+défile ne change la lumière. **Outils** : repérer un spot (il clignote) ou tester ses canaux ; le reste se règle sur le PC.
+L'état est poussé en direct : ce qui change sur le PC s'affiche sur le téléphone en une fraction de seconde, et inversement.
+
 **Si le téléphone ne se connecte pas en 5G.** La page du téléphone affiche *Salle … · relais : … · liaison : … · candidats : host v4:N v6:N · srflx … · relay …* (v4 / v6 : famille d'adresse ; mdns : adresse masquée par le navigateur). La ligne donne aussi l'état de la négociation : *collecte*, candidats *reçus de l'autre côté*, *paires* testées (waiting / in-progress / succeeded / failed) et tests envoyés / réponses. Le PC affiche les siens sous l'état de la télécommande : sans `v6` côté PC, pas de liaison directe en IPv6.
 *Relais connecté* et *liaison : checking* qui ne passe pas : la liaison directe est bloquée par le réseau mobile. *relay 0* confirme qu'aucun
 serveur TURN n'est joignable. Il faut alors un serveur TURN à identifiants fixes (par ex. un compte gratuit Metered « Open Relay », adresse
@@ -153,14 +163,17 @@ Rien n'est installé « en dernière version » : tout est fixé, pour que le lo
 | uv (installé par `Lancer.bat`) | 0.13.5 | `Lancer.bat` (adresse du script d'installation) |
 | PeerJS (télécommande) | 1.5.5, avec empreinte SRI | `web/js/views/phone.js`, `remote/index.html`, `remote/mini.html` |
 | qrcode-generator (QR code) | 1.4.4, avec empreinte SRI | `web/js/views/phone.js` |
-| Profils Open Fixture Library | commit `d4cc0dd6…` du dépôt | `app/ofl.py` (`OFL_COMMIT`) |
+| Bibliothèque Open Fixture Library (licence MIT) | commit `8fcc7867…` du dépôt | `app/ofl.py` (`OFL_COMMIT`), `data/ofl-index.json.gz` |
 
 Le code lui-même n'a aucune dépendance (bibliothèque standard de Python) et reste compatible Python 3.8 à 3.14.
 Pour changer une version, la modifier à ces endroits (et, pour une bibliothèque en ligne, recalculer son empreinte SRI).
 Sans uv, `Lancer.sh` retombe sur le `python3` du système (3.8 ou plus) : ce cas-là n'est pas figé.
 Python portable pour un PC sans Internet : `python-3.12.7-embed-amd64.zip` de python.org
 (SHA-256 `0d57bb6cb078b74d23dbfe91f77d6780d45bed328911609f1f7ee2ba1606bf44`), extrait dans un dossier `python\`.
-Le service de recherche de l'Open Fixture Library (`/api/v1/get-search-results`) n'a pas de version figeable de notre côté.
+Mettre la bibliothèque à jour : changer `OFL_COMMIT`, télécharger
+`https://codeload.github.com/OpenLightingProject/open-fixture-library/tar.gz/<OFL_COMMIT>` dans un dossier vide, puis
+`python3 -I tools/build_ofl_index.py ARCHIVE` (l'archive est seulement lue, jamais extraite ni exécutée).
+Données de la bibliothèque : Open Fixture Library, © Florian & Felix Edelmann et contributeurs, licence MIT (texte dans `data/ofl-LICENSE.txt`).
 
 ## Développement
 
@@ -177,7 +190,7 @@ NODE_PATH=$(npm root -g) ./tests/run.sh  tout, avec les tests d'interface (Node.
 - `tests/artnet_golden.py` : rejoue des actions fixes et compare les paquets Art-Net à `tests/golden/artnet.json`.
   La lumière envoyée ne doit pas changer par accident. Pour la refaire exprès : `--generate DOSSIER`.
 - `tests/ui/*.test.js` : le vrai logiciel, un navigateur piloté par script, de faux projecteurs. `harness.js` est le banc d'essai commun.
-  Deux tests (`telephone-lien-autonome`, nouveau modèle depuis l'Open Fixture Library) utilisent Internet.
+  Un test (`telephone-lien-autonome`, relais PeerJS) utilise Internet.
 
 ## Structure du code
 
@@ -188,7 +201,8 @@ app/colors.py        couleurs des LED, blancs calculés avec le lime
 app/effects.py       Chase, C'est la fête, Applaudissements
 app/artnet.py        paquets Art-Net et RDM
 app/discovery.py     découverte des nodes (ArtPoll) et des projecteurs (RDM)
-app/ofl.py           Open Fixture Library : recherche d'un modèle et de ses modes
+app/ofl.py           bibliothèque de modèles (Open Fixture Library) : recherche, suggestions, RDM
+data/ofl-index.json.gz  la bibliothèque, réduite et figée (construite par tools/build_ofl_index.py)
 app/engine.py        état du plateau, sortie Art-Net, console / MIDI, ambiances et fondus
 app/web.py           serveur web et API JSON
 web/index.html       le plan de la page : feuilles de style, morceaux de HTML (<!-- include … -->) et scripts, dans l'ordre
@@ -196,7 +210,8 @@ web/css/             le style, un fichier par zone (NN-nom.css, chargés dans l'
 web/partials/        les morceaux de HTML (en-tête, régie, plan, réglages, fenêtres…)
 web/js/core/         bases : DOM (el, $), utilitaires, types de canaux, état, couleurs, appels à l'API
 web/js/ui/           composants réutilisés : faders, fenêtres (openDlg), onglets (tabsBar)
-web/js/views/        un fichier par vue : régie, spots, plan, réglages, projecteurs, modèles, console, télécommande
+web/js/views/        un fichier par vue : régie, spots, plan, réglages, projecteurs, modèles, console, télécommande,
+                     mobile.js (mode téléphone : barre du bas, tiroir, Outils)
                      (le serveur recolle le tout en une seule page : la télécommande en a besoin telle quelle)
 remote/index.html    page télécommande à héberger (Cloudflare Pages ou équivalent)
 remote/mini.html     le même client en version courte, pour le « lien autonome » (data:)
