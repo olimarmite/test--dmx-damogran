@@ -27,16 +27,21 @@ Sous Linux, le port Art-Net 6454 n'a pas besoin de droits admin ; si un pare-feu
   **Réassigner les adresses** renumérote seulement la sélection (ordre au choix, aperçu avant/après, « prochaine adresse
   libre »). Un bandeau d'alerte signale les projecteurs dont les canaux se chevauchent, avec **Corriger**.
   Rien n'est envoyé au moteur avant **Enregistrer**.
-- **Ajouter** : un modèle du show, ou **Sur le réseau** : nodes Art-Net (ArtPoll) et projecteurs RDM (adresse, mode, ordre
+- **Ajouter** : un modèle du show (ou **+ Autre modèle…** : le choisir dans la bibliothèque ou le créer sans quitter l'ajout ;
+  modèle et projecteurs s'enregistrent ensemble), ou **Sur le réseau** : nodes Art-Net (ArtPoll) et projecteurs RDM (adresse, mode, ordre
   des canaux ; un ordre « deviné » est à vérifier avec Identifier). MagicQ doit être fermé pendant la recherche.
-- **Modèles** : un modèle = les canaux d'un type de projecteur (D dimmer, R G B, L lime, W blanc, A ambre, U UV, – vide).
-  Les cartes se glissent pour changer l'ordre, un clic change le type, **+ Canal** en ajoute. Tous les projecteurs d'un
-  modèle changent avec lui. **Nouveau modèle** : depuis la **bibliothèque** (Open Fixture Library, 646 projecteurs,
-  embarquée : pas besoin d'Internet ; recherche par marque, nom ou type, tolérante aux accents et fautes de frappe,
-  filtre par nombre de canaux ; chaque canal affiché avec son nom d'origine), de zéro, ou en copiant un modèle.
+- **Modèles** : un modèle = les canaux d'un type de projecteur (D dimmer, R G B, L lime, W blanc, A ambre, U UV, – vide :
+  strobe, zoom… laissés à zéro). Un seul éditeur de canaux, partout : une carte par canal dans l'ordre du projecteur,
+  glisser pour déplacer, clic pour changer le type, **+ Canal** pour en ajouter (chaque type expliqué en clair).
+  Tous les projecteurs d'un modèle changent avec lui. **Nouveau modèle** :
+  - **Bibliothèque** (Open Fixture Library, 646 projecteurs, embarquée : pas besoin d'Internet) : recherche par marque
+    ou modèle, tolérante aux accents et fautes de frappe, filtres nombre de canaux et type, flèches + Entrée ; chaque
+    mode affiché avec ses canaux nommés, le bon mode proposé d'office. Gradateurs, barres de pixels et matrices compris.
+  - **Partir de zéro** (départs courants : RVB, Dimmer + RVB…) ou **Copier un modèle**.
   Pour un modèle fait à la main, le panneau **Bibliothèque** propose les modèles qui ont les mêmes canaux (puis ceux
   à un canal près) ; **Lier** affiche le nom de chaque canal sans rien changer d'autre. Un projecteur trouvé en RDM
-  est reconnu dans la bibliothèque quand elle connaît ses identifiants.
+  est reconnu dans la bibliothèque quand elle connaît ses identifiants. Les blancs se calculent avec les LED présentes,
+  même sans bleu (ex. D,L,W,G,R,U) : jamais de noir.
 - Les groupes servent à cocher d'un clic (barre au-dessus des spots et du plan). **Gérer** (dans la fiche) les renomme ou les supprime.
 
 ## Avant de couper MagicQ, relever dans MagicQ
@@ -197,7 +202,7 @@ NODE_PATH=$(npm root -g) ./tests/run.sh  tout, avec les tests d'interface (Node.
 ```
 damogran.py          point d'entrée (lance le serveur)
 app/config.py        config.json / state.json, valeurs par défaut, modèles, groupes et positions (migration)
-app/colors.py        couleurs des LED, blancs calculés avec le lime
+app/colors.py        couleurs des LED, blancs calculés avec le lime (et avec les LED présentes s'il manque une couleur)
 app/effects.py       Chase, C'est la fête, Applaudissements
 app/artnet.py        paquets Art-Net et RDM
 app/discovery.py     découverte des nodes (ArtPoll) et des projecteurs (RDM)

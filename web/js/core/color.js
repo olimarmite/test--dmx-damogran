@@ -26,11 +26,43 @@ function solve3(m, b) {
   return [0, 1, 2].map(i => det3(m.map((row, r) => row.map((v, c) => c === i ? b[r] : v))) / d);
 }
 const mixCache = new Map();
+// Blanc avec les LED disponibles quand il manque une des trois couleurs de base (meme calcul que app/colors.py) :
+// 1) trois LED qui atteignent exactement ce blanc, la combinaison la plus lumineuse ;
+// 2) sinon (ex. blanc froid sans bleu) le melange d'une ou deux LED le plus proche. Jamais tout a zero.
+function partialWhiteMix(chans, T, duv) {
+  const avail = ["r", "g", "b", "l", "w", "a"].filter(c => chans.includes(c));
+  if (!avail.length) return {};
+  const [x, y] = whiteXy(T, duv), t = xyzOf(x, y, 1), em = {};
+  for (const c of avail) em[c] = xyzOf(...EMITTERS[c]);
+  let best = null;
+  for (let i = 0; i < avail.length; i++) for (let j = i + 1; j < avail.length; j++) for (let k = j + 1; k < avail.length; k++) {
+    const combo = [avail[i], avail[j], avail[k]], m = [0, 1, 2].map(r => combo.map(c => em[c][r]));
+    if (Math.abs(det3(m)) < 1e-12) continue;
+    const u = solve3(m, t), top = Math.max(...u);
+    if (Math.min(...u) < -1e-9 || top <= 0) continue;
+    const mix = {}; combo.forEach((c, n) => { mix[c] = Math.max(0, u[n]) / top; });
+    const lum = combo.reduce((a, c) => a + mix[c] * em[c][1], 0);
+    if (!best || lum > best[0]) best = [lum, mix];
+  }
+  if (best) return best[1];
+  let near = null;
+  for (const a of avail) for (const b of avail) {
+    if (b < a) continue;
+    for (let i = 0; i <= 50; i++) {
+      const f = i / 50, [X, Y, Z] = [0, 1, 2].map(r => f * em[a][r] + (1 - f) * em[b][r]), s = X + Y + Z;
+      const dist = (X / s - x) ** 2 + (Y / s - y) ** 2;
+      if (!near || dist < near[0]) near = [dist, a !== b ? { [a]: f, [b]: 1 - f } : { [a]: 1 }];
+    }
+  }
+  const mix = near[1], top = Math.max(...Object.values(mix)) || 1;
+  for (const c in mix) mix[c] /= top;
+  return mix;
+}
 function whiteMix(chans, T, duv) {   // melange (0..1) qui donne ce blanc avec le plus de lumiere possible
   const key = chans + T + "/" + duv;
   if (mixCache.has(key)) return mixCache.get(key);
   const base = ["r", "g", "b"].filter(c => chans.includes(c)), extra = ["l", "w", "a"].find(c => chans.includes(c));
-  if (base.length < 3) return {};
+  if (base.length < 3) { const pm = partialWhiteMix(chans, T, duv); mixCache.set(key, pm); return pm; }   // ex. D,L,W,G,R,U : pas de bleu
   const [x, y] = whiteXy(T, duv), t = xyzOf(x, y, 1), em = {};
   for (const c of base.concat(extra ? [extra] : [])) em[c] = xyzOf(...EMITTERS[c]);
   const m = [0, 1, 2].map(k => base.map(c => em[c][k]));

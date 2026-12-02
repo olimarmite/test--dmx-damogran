@@ -1,6 +1,7 @@
 """Couleurs des LED : blancs calcules (avec le lime), apercu a l'ecran, teinte.
 Memes formules que web/js/color.js."""
 import functools
+import itertools
 import math
 
 from .config import parse_layout
@@ -64,6 +65,48 @@ def _solve3(m, b):
     return out
 
 
+def _partial_white_mix(chans, T, duv):
+    """Blanc avec les LED disponibles quand il manque une des trois couleurs de base.
+    1) trois LED dont le melange atteint exactement ce blanc : la combinaison la plus lumineuse ;
+    2) sinon (ex. blanc froid sans bleu) : le melange d'une ou deux LED le plus proche de ce blanc.
+    Jamais tout a zero tant que le projecteur a une LED de couleur ou de blanc."""
+    avail = [c for c in "rgblwa" if c in chans]
+    if not avail:
+        return {}
+    x, y = _white_xy(T, duv)
+    t = _xyz(x, y, 1.0)
+    em = {c: _xyz(*EMITTERS[c]) for c in avail}
+    best = None
+    for combo in itertools.combinations(avail, 3):
+        m = [[em[c][k] for c in combo] for k in range(3)]
+        if abs(_det3(m)) < 1e-12:
+            continue
+        u = _solve3(m, t)
+        top = max(u)
+        if min(u) < -1e-9 or top <= 0:
+            continue
+        mix = {c: max(0.0, v) / top for c, v in zip(combo, u)}
+        lum = sum(mix[c] * em[c][1] for c in combo)
+        if best is None or lum > best[0]:
+            best = (lum, mix)
+    if best:
+        return best[1]
+    near = None   # hors d'atteinte : une LED, ou deux melangees, au plus pres du blanc vise (distance dans le plan xy)
+    for a in avail:
+        for b in avail:
+            if b < a:
+                continue
+            for i in range(51):
+                f = i / 50
+                X, Y, Z = [f * em[a][k] + (1 - f) * em[b][k] for k in range(3)]
+                dist = (X / (X + Y + Z) - x) ** 2 + (Y / (X + Y + Z) - y) ** 2
+                if near is None or dist < near[0]:
+                    near = (dist, {a: f, b: 1 - f} if a != b else {a: 1.0})
+    mix = near[1]
+    top = max(mix.values()) or 1.0
+    return {c: v / top for c, v in mix.items()}
+
+
 @functools.lru_cache(maxsize=512)
 def white_mix(chans, T, duv):
     """Melange des LED (0..1, la plus forte a 1) qui donne le blanc vise avec le plus de lumiere.
@@ -71,8 +114,8 @@ def white_mix(chans, T, duv):
     (lime, blanc ou ambre), on cherche sa part qui permet le melange le plus lumineux."""
     base = [c for c in "rgb" if c in chans]
     extra = next((c for c in "lwa" if c in chans), None)
-    if len(base) < 3:
-        return {}
+    if len(base) < 3:   # pas de rouge, vert et bleu ensemble (ex. D,L,W,G,R,U) : meilleur blanc avec les LED presentes
+        return _partial_white_mix(chans, T, duv)
     x, y = _white_xy(T, duv)
     t = _xyz(x, y, 1.0)
     em = {c: _xyz(*EMITTERS[c]) for c in base + ([extra] if extra else [])}

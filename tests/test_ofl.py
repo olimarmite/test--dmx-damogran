@@ -54,6 +54,25 @@ class Search(unittest.TestCase):
         self.assertEqual(ofl.search("  ")["total"], 0)
 
 
+class TemplateChannels(unittest.TestCase):
+    """Gradateurs, barres et matrices : canaux definis par modele (« Dimmer $pixelKey ») et blocs de matrice."""
+    def test_index_expands_templates(self):
+        self.assertEqual([m["layout"] for m in ofl.fixture("eurolite/edx-4")["modes"]], ["D", "D,D,D,D"])
+        self.assertEqual(ofl.fixture("eurolite/edx-4")["modes"][1]["channels"], ["Dimmer 1", "Dimmer 2", "Dimmer 3", "Dimmer 4"])
+
+    def test_builder(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+        import build_ofl_index as b
+        d = {"matrix": {"pixelCount": [3, 1, 1]}, "templateChannels": {"Red $pixelKey": {"capability": {"type": "ColorIntensity", "color": "Red"}},
+                                                                     "Blue $pixelKey": {"capability": {"type": "ColorIntensity", "color": "Blue"}}}}
+        chans = b.expand_mode(d, [{"insert": "matrixChannels", "repeatFor": "eachPixelABC", "channelOrder": "perPixel", "templateChannels": ["Red $pixelKey", "Blue $pixelKey"]}])
+        self.assertEqual(chans, ["Red 1", "Blue 1", "Red 2", "Blue 2", "Red 3", "Blue 3"])
+        self.assertEqual([ofl.channel_token(b.channel_def(d, c)) for c in chans], ["R", "B"] * 3)
+        self.assertEqual(b.expand_mode(d, [{"insert": "matrixChannels", "repeatFor": ["1", "2"], "channelOrder": "perChannel", "templateChannels": ["Red $pixelKey", "Blue $pixelKey"]}]),
+                         ["Red 1", "Red 2", "Blue 1", "Blue 2"])
+        self.assertEqual(b.pixel_keys({"pixelCount": [2, 2, 1]}), ["(1, 1)", "(2, 1)", "(1, 2)", "(2, 2)"])
+
+
 class Suggest(unittest.TestCase):
     def test_exact_first(self):
         r = ofl.suggest("D,R,G,B,L,0")

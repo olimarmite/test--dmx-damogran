@@ -10,7 +10,6 @@
   .pane h3 { margin: 0; font: 600 var(--t-2xl)/1.1 var(--legend); letter-spacing: .01em; }
   .help { font-size: var(--t-sm); color: var(--ink-2); margin: 0; max-width: 75ch; line-height: 1.5; }
   .help code, .steps code { color: var(--ink); font-size: var(--t-xs); }
-  .tablewrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; }
   th { text-align: left; font: 500 var(--t-xs)/1.2 var(--legend); letter-spacing: .04em; color: var(--ink-2); padding: 4px 6px; }
   td { padding: 4px 6px; border-top: 1px solid var(--line); vertical-align: middle; font-size: var(--t-sm); }
